@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Hold API v1 (Incoming)
+  x-inform-context-name: hold
+  description: |
+    Specification for messages to WMS regarding holds.
+    Messages are processed asynchronously, a status 200 HTTP response merely indicates that the message was received by VLI3 and stored for later processing.
+  version: 1.0.0
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/hold/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+paths:
+  /created:
+    post:
+      operationId: holdCreated
+      x-inform-command-name: InterfaceHoldCreate
+      x-inform-command-options:
+        holdType: holdType.code
+        location: location.code
+        handlingUnit: vin
+        externalId: externalId
+        info: info
+        plannedReleaseTime: plannedReleaseDate
+      x-inform-indexed-value-paths:
+        - vin
+        - externalId
+      description: |
+        Create a hold.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldCreated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /released:
+    post:
+      operationId: holdReleased
+      x-inform-command-name: InterfaceHoldRelease
+      x-inform-command-options:
+        holdType: holdType.code
+        location: location.code
+        handlingUnit: vin
+        releaseTime: releaseTime
+        externalId: externalId
+        confirmationCode: confirmationCode
+      x-inform-indexed-value-paths:
+        - vin
+        - externalId
+      description: |
+        Release a hold.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldReleased'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+          
+  /holdTypeUpdated:
+    post:
+      operationId: holdTypeUpdated
+      x-inform-command-name: HOLDTYPE_EDIT
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Hold Type. This message is to be sent to WMS.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HoldTypeUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+
+components:
+  schemas:
+    HoldType:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    HoldCreated:
+      type: object
+      required:
+        - vin
+        - holdType
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        holdType:
+          $ref: '#/components/schemas/HoldType'
+        location:
+          $ref: '#/components/schemas/Location'
+        vin:
+          type: string
+          description: VIN of the vehicle for which the hold is to be created.
+        externalId:
+          type: string
+          description: Optional unique identifier for the hold.
+        info:
+          type: string
+          description: Optional info for the hold.
+        plannedReleaseDate:
+          type: string
+          format: date-time
+          description: Optional planned release date for the hold
+
+    HoldReleased:
+      type: object
+      required:
+        - vin
+        - holdType
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        holdType:
+          $ref: '#/components/schemas/HoldType'
+        location:
+          $ref: '#/components/schemas/Location'
+        vin:
+          type: string
+        releaseTime:
+          type: string
+          format: date-time
+        externalId:
+          type: string
+          description: Optional unique identifier for the hold.
+        confirmationCode:
+          type: string
+          description: Optional confirmation code for releasing the hold.
+          
+    HoldTypeUpdated:
+      type: object
+      description: HoldType
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        location:
+          $ref: '#/components/schemas/Location'
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 40
+        master:
+          type: string
+          maxLength: 20
+        remark:
+          type: string
+          maxLength: 9999
+        priority:
+          type: integer
+        properties:
+          type: array
+          items:
+            type: string
+            enum:
+              - MASTER
+              - MOVE_STOPPER
+              - TOTAL_STOP
+              - DISPATCH_STOP
+              - PLANNABLE
+              - SINGLE_HOLD_ONLY
+              - NEED_CONFIRMATION_CODE
+              - CUSTOMER_HOLD
+              - INTERNAL_TRANSPORT_ALLOWED
+              - TRANSFER_STOP
+              - NO_WORK_ORDER_OPTIM
+              - NO_VPC_SCHEDULER
+
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

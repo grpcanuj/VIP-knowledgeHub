@@ -1,0 +1,940 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Yard API v1 (Incoming)
+  x-inform-context-name: yard
+  description: |
+    Specification for messages to SyncroTESS CMS regarding yard processes.
+    Messages are processed asynchronously, a status 200 HTTP response merely indicates that the message was received by VLI3 and stored for later processing.
+  version: 1.2.1
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/yard/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+paths:
+  /vehicle/announced:
+    post:
+      operationId: vehicleAnnounced
+      x-inform-command-options:
+        vin: vehicle.vin
+        licensePlate: vehicle.licensePlate
+        engineNo: vehicle.engineNumber
+        additionalId: vehicle.additionalId
+        model: vehicle.model.code
+        modelName: vehicle.model.name
+        make: vehicle.model.make.code
+        makeName: vehicle.model.make.name
+        modelYear: vehicle.modelYear
+        color: vehicle.color
+        length: vehicle.length
+        width: vehicle.width
+        height: vehicle.height
+        weight: vehicle.weight
+        rightHand: vehicle.rightHand
+        fuelType: vehicle.fuelType
+        interiorColor: vehicle.interiorColor
+        remark: vehicle.remark
+        factoryExit: vehicle.factoryExitDate
+        location: location.code
+        nextLocation: nextLocation.code
+        finalLocation: finalLocation.code
+        controllingOrganization: customer.code
+        owningOrganization: owner.code
+        eta: eta
+        orderTime: orderTime
+        sold: sold
+        plantLocation: plantLocation.code
+      x-inform-indexed-value-paths:
+        - vehicle.vin
+        - vehicle.additionalId
+      description: |
+        Announces a vehicle. If sent again it will update the vehicle information, but only if it is still announced. 
+        The message is silently swallowed if the vehicle is already on terminal.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleAnnounced'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /announcement/updated:
+    post:
+      operationId: announcementUpdated
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-indexed-value-paths:
+        - vin
+      description: |
+        Updates the announcement explicitly.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /announcement/canceled:
+    post:
+      operationId: announcementCanceled
+      x-inform-command-name: InterfaceAnnouncementCancelled
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-indexed-value-paths:
+        - vin
+      description: |
+        Cancels the announcement. The vehicle will get completely removed.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementCanceled'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/calledoff:
+    post:
+      operationId: calledOff
+      x-inform-command-name: InterfaceCalledOf
+      x-inform-command-options:
+        vin: vin
+        nextLocation: nextLocation.code
+        finalLocation: finalLocation.code
+        newOwner: newOwner.code
+        requestedDeliveryTime: requestedDeliveryTime
+      x-inform-indexed-value-paths:
+        - vin
+      description: |
+        For a vehicle on the yard, prepare it to be picked up by an outbound transport.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CalledOff'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/delivered:
+    post:
+      operationId: vehicleDelivered
+      x-inform-command-options:
+        deliveryTimeStamp: message.occurredAt
+        vin: vin
+      x-inform-indexed-value-paths:
+        - vin
+      description: |
+        Contains a VIN and the corresponding delivery timestamp as a proof of delivery
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleDelivered'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/orderInformationUpdated:
+    post:
+      operationId: vehicleOrderInformationUpdated
+      x-inform-command-name: InterfaceOrderInformationUpdated
+      x-inform-command-options:
+        vin: vin
+        targetDeliveryTime: targetDeliveryTime
+        finalLocation: finalLocation.code
+        finalOrganization: finalOrganization.code
+        controllingOrganization: controllingOrganization.code
+        owningOrganization: owningOrganization.code
+        finalSalesZone: finalSalesZone.code
+        finalLogisticZone: finalLogisticZone.code
+        sold: sold
+      x-inform-indexed-value-paths:
+        - vin
+      description: |
+        Updates the order information of a vehicle. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderInformationUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /locationUpdated:
+    post:
+      operationId: LocationUpdated
+      x-inform-command-name: LOCATION_EDIT
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-command-options:
+        FIX: code
+        country: countryISOCode
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Location. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /locationDeleted:
+    post:
+      operationId: LocationDeleted
+      x-inform-command-name: LOCATION_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Delete a Location. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LocationDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /makeUpdated:
+    post:
+      operationId: makeUpdated
+      x-inform-command-name: MAKE_EDIT
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Make. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MakeUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /makeDeleted:
+    post:
+      operationId: makeDeleted
+      x-inform-command-name: MAKE_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Delete a Make. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MakeDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /modelUpdated:
+    post:
+      operationId: modelUpdated
+      x-inform-command-name: MODEL_EDIT
+      x-inform-default-mappings:
+        excludeValuePaths: [ location ]
+      x-inform-command-options:
+        FIX: code
+        make: makeCode
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Model. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /modelDeleted:
+    post:
+      operationId: modelDeleted
+      x-inform-command-name: MODEL_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Delete a Model. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ModelDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /informationUpdatedAtVehicle:
+    post:
+      operationId: informationUpdatedAtVehicle
+      x-inform-default-mappings:
+        excludeValuePaths: [ locationCode ]
+      x-inform-command-options:
+        infoCategory: infoCategoryCode
+      x-inform-indexed-value-paths:
+        - vin
+      tags:
+        - toSyncrotess
+      description: |
+        A generic information was updated at a vehicle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InformationUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /informationRemovedFromVehicle:
+    post:
+      operationId: informationRemovedFromVehicle
+      x-inform-default-mappings:
+        excludeValuePaths: [ locationCode ]
+      x-inform-command-options:
+        infoCategory: infoCategoryCode
+      x-inform-indexed-value-paths:
+        - vin
+      tags:
+        - toSyncrotess
+      description: |
+        A generic information was removed from a vehicle
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InformationRemoved'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+components:
+  schemas:
+    VIN:
+      type: string
+      maxLength: 20
+
+    Make:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Model:
+      type: object
+      required:
+        - code
+        - make
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        make:
+          $ref: '#/components/schemas/Make'
+
+    Position:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        slot:
+          type: integer
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    LogisticZone:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    SalesZone:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Organization:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    FuelType:
+      type: string
+      description: The Fuel Type of a Vehicle
+      example: GASOLINE
+      enum:
+        - UNKNOWN
+        - GASOLINE
+        - DIESEL
+        - ELECTRIC
+        - HYDROGEN
+        - LPG
+        - CNG
+        - LNG
+        - HYBRID
+        - GASOLINE_HYBRID
+        - DIESEL_HYBRID
+
+    Vehicle:
+      type: object
+      required:
+        - vin
+      properties:
+        vin:
+          $ref: '#/components/schemas/VIN'
+        licensePlate:
+          type: string
+          maxLength: 30
+        engineNumber:
+          type: string
+        additionalId:
+          type: string
+          maxLength: 20
+        model:
+          $ref: '#/components/schemas/Model'
+        modelYear:
+          type: string
+        color:
+          type: string
+          maxLength: 40
+        length:
+          type: integer
+          description: Dimensions in mm
+        width:
+          type: integer
+          description: Dimensions in mm
+        height:
+          type: integer
+          description: Dimensions in mm
+        weight:
+          type: integer
+        rightHand:
+          type: boolean
+        fuelType:
+          $ref: '#/components/schemas/FuelType'
+        interiorColor:
+          type: string
+          description: 'Interior Color of the Car.'
+        remark:
+          type: string
+        factoryExitDate:
+          type: string
+          format: date
+          description: 'Date when the vehicle left the factory.'
+
+    VehicleAnnounced:
+      type: object
+      additionalProperties: true
+      required:
+        - vehicle
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vehicle:
+          $ref: '#/components/schemas/Vehicle'
+        location:
+          $ref: '#/components/schemas/Location'
+        nextLocation:
+          $ref: '#/components/schemas/Location'
+        finalLocation:
+          $ref: '#/components/schemas/Location'
+        customer:
+          $ref: '#/components/schemas/Organization'
+        owner:
+          $ref: '#/components/schemas/Organization'
+        eta:
+          type: string
+          format: date-time
+        orderTime:
+          type: string
+          format: date-time
+        sold:
+          type: boolean
+        plantLocation:
+          $ref: '#/components/schemas/Location'
+
+    AnnouncementUpdated:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        eta:
+          type: string
+          format: date-time
+
+    AnnouncementCanceled:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    CalledOff:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        nextLocation:
+          $ref: '#/components/schemas/Location'
+        finalLocation:
+          $ref: '#/components/schemas/Location'
+        newOwner:
+          $ref: '#/components/schemas/Organization'
+        requestedDeliveryTime:
+          type: string
+          format: date-time
+
+    VehicleDelivered:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    OrderInformationUpdated:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        targetDeliveryTime:
+          type: string
+          format: date-time
+        finalLocation:
+          $ref: '#/components/schemas/Location'
+        finalOrganization:
+          $ref: '#/components/schemas/Organization'
+        controllingOrganization:
+          $ref: '#/components/schemas/Organization'
+        owningOrganization:
+          $ref: '#/components/schemas/Organization'
+        finalSalesZone:
+          $ref: '#/components/schemas/SalesZone'
+        finalLogisticZone:
+          $ref: '#/components/schemas/LogisticZone'
+        sold:
+          type: boolean
+
+    MakeUpdated:
+      type: object
+      description: Make
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 20
+        name:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+          maxLength: 80
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    MakeDeleted:
+      type: object
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 20
+        location:
+          $ref: '#/components/schemas/Location'
+
+    ModelSize:
+      type: string
+      enum:
+        - SMALL
+        - MEDIUM
+        - LARGE
+        - SUV
+        - VAN
+        - VERYBIG
+        - UNKNOWN
+
+    ModelUpdated:
+      type: object
+      description: Model
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 80
+        makeCode:
+          type: string
+          maxLength: 20
+        modelSize:
+          $ref: '#/components/schemas/ModelSize'
+        length:
+          type: integer
+        width:
+          type: integer
+        height:
+          type: integer
+        weight:
+          type: integer
+        description:
+          type: string
+          maxLength: 255
+        fuelType:
+          $ref: '#/components/schemas/FuelType'
+        commodity:
+          type: string
+          maxLength: 20
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    ModelDeleted:
+      type: object
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 50
+        location:
+          $ref: '#/components/schemas/Location'
+
+    LocationType:
+      type: string
+      description: required for Create messages
+      enum:
+        - SITE
+        - TERMINAL
+        - OTHER
+
+    LocationUpdated:
+      type: object
+      description: Location
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 100
+        gpsEast:
+          type: number
+          format: double
+        gpsNorth:
+          type: number
+          format: double
+        locationType:
+          $ref: '#/components/schemas/LocationType'
+        description:
+          type: string
+          maxLength: 255
+        countryISOCode:
+          type: string
+          maxLength: 5
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    LocationDeleted:
+      type: object
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 50
+        location:
+          $ref: '#/components/schemas/Location'
+
+    InformationUpdated:
+      type: object
+      required:
+        - vin
+        - infoCategoryCode
+        - externalTypeCode
+        - locationCode
+      properties:
+        vin:
+          type: string
+          description: ID identifying Vehicle, typically a VIN
+        infoCategoryCode:
+          type: string
+          description: identifies the category of the generic information
+          example: AREG, DIST, LOCATION_POINT_CODE or CARE_PACKAGE
+        externalTypeCode:
+          type: string
+          description: identifies the type of the generic information, unique with infoCategory
+        infoTypeName:
+          type: string
+          description: it used, when the info type in basedata is created or updated
+        dataSupplier:
+          type: string
+          description: contains an identifying string of the external system that sends the updated vehicle information
+          example: FAPS, GO, PLUS, CMS
+        strValue:
+          type: string
+          description: only one of strValue, numValue, timeValue, boolean is allowed
+        numValue:
+          type: number
+          description: only one of strValue, numValue, timeValue, boolean is allowed
+        timeValue:
+          type: string
+          format: date-time
+          description: ISO-8601, only one of strValue, numValue, timeValue, boolean is allowed
+        booleanValue:
+          type: boolean
+          description: only one of strValue, numValue, timeValue, boolean is allowed
+        locationCode:
+          type: string
+          description: The location of the yard managing this vehicle. Example for Sindelfingen is code 200005000.
+        message:
+          $ref: '#/components/schemas/Message'
+
+    InformationRemoved:
+      type: object
+      required:
+        - vin
+        - infoCategoryCode
+        - externalTypeCode
+        - locationCode
+      properties:
+        vin:
+          type: string
+          description: ID identifying Vehicle, typically a VIN
+        infoCategoryCode:
+          type: string
+          description: identifies the category of the generic information
+          example: AREG, DIST, LOCATION_POINT_CODE or CARE_PACKAGE
+        externalTypeCode:
+          type: string
+          description: identifies the type of the generic information, unique with infoCategory
+        locationCode:
+          type: string
+          description: The location of the yard managing this vehicle. Example for Sindelfingen is code 200005000.
+        message:
+          $ref: '#/components/schemas/Message'
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

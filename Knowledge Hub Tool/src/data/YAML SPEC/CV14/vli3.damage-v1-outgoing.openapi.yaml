@@ -1,0 +1,375 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Damage API v1 (Outgoing)
+  description: |
+    Specification for messages published by SyncroTESS CMS regarding damages.
+  version: 1.0.0
+servers:
+  - url: 'https://{baseUrl}'
+    description: Customer
+    variables:
+      baseUrl:
+        default: 'example.com/api'
+        description: Base URL of the customer hosted API
+tags:
+  - name: push
+    description: Push endpoints called by VLI3. The customer needs to provide these endpoints.
+  - name: pull
+    description: Pull endpoints are provided by VLI3. The customer can call these endpoints to retrieve and confirm messages.
+paths:
+  /reported:
+    post:
+      operationId: damageReported
+      description: |
+        Report a Damage.
+      tags:
+        - push
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageReported'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /resolved:
+    post:
+      operationId: damageResolved
+      description: |
+        Resolve a Damage.
+      tags:
+        - push
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageResolved'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /photoUpdated:
+    post:
+      operationId: attachmentCreate
+      tags:
+        - push
+      description: |
+        A photo has been attached to a damage.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DamagePhotoUpdated"
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+
+  /messages:
+    servers:
+      - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/pull/v1/{customer}'
+        description: VLI3 Pull API (same for all contexts)
+        variables:
+          stage:
+            default: 'vli.qual'
+            enum:
+              - 'vli.qual'  # qualification
+              - 'vli'       # production
+          customer:
+            default: 'demo'
+            description: customer id
+    get:
+      operationId: getMessages
+      tags:
+        - pull
+      parameters:
+        - name: message_names
+          in: query
+          description: An optional comma-separated list of message names. Can also be sent as query array.
+          schema:
+            type: array
+            items:
+              type: string
+      description: |
+        Retrieve saved outbound messages that have not been sent or picked up. Messages need to be confirmed manually for them to be removed from the outbox.
+      responses:
+        200:
+          description: All messages currently in the outbox
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Messages'
+  /messages/confirm:
+    servers:
+      - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/pull/v1/{customer}'
+        description: VLI3 Pull API (same for all contexts)
+        variables:
+          stage:
+            default: 'vli.qual'
+            enum:
+              - 'vli.qual'  # qualification
+              - 'vli'       # production
+          customer:
+            default: 'demo'
+            description: customer id
+    post:
+      operationId: messagesConfirmed
+      tags:
+        - pull
+      description: |
+        Confirm a list of messages by id to remove them from the outbox
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessagesConfirmed'
+      responses:
+        200:
+          description: Messages were removed from the outbox
+components:
+  schemas:
+    VIN:
+      type: string
+      maxLength: 20
+      description: The Vehicle Identification Number
+
+    AIAGCode:
+      type: string
+      maxLength: 5
+      format: aiag
+      description: The AIAG Code for the reported damage.
+
+    Organization:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The Organization Code
+        name:
+          type: string
+          description: The Organization Name
+
+    CauseType:
+      type: object
+      description: Damage Cause Type
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: Damage Cause Code
+        description:
+          type: string
+          description: Damage Cause Description
+
+    Type:
+      type: object
+      description: Type of the damage
+      example: Scratch
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Severity:
+      type: object
+      description: How bad is the damage.
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Classification:
+      type: object
+      description: Classification of the Damage
+      example: CA, CNA, CNAD, QM-Check
+
+    DamageArea:
+      type: object
+      description: Damage Area
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Damage:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Optional Unique Identifier for the Damage.
+        area:
+          $ref: '#/components/schemas/DamageArea'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        type:
+          $ref: '#/components/schemas/Type'
+        classification:
+          $ref: '#/components/schemas/Classification'
+        aiagCode:
+          $ref: '#/components/schemas/AIAGCode'
+        causeType:
+          $ref: '#/components/schemas/CauseType'
+        responsibleParty:
+          $ref: '#/components/schemas/Organization'
+        remark:
+          type: string
+          description: Remark for the Damage.
+
+    DamageReported:
+      type: object
+      required:
+        - vin
+        - damage
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        damage:
+          $ref: '#/components/schemas/Damage'
+        location:
+          $ref: '#/components/schemas/Location'
+        reportedBy:
+          type: string
+
+    DamageResolved:
+      type: object
+      required:
+        - vin
+        - damage
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        damage:
+          $ref: '#/components/schemas/Damage'
+        location:
+          $ref: '#/components/schemas/Location'
+        resolvedBy:
+          type: string
+
+    DamagePhotoUpdated:
+      type: object
+      required:
+        - location
+        - photo
+      additionalProperties: true
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        location:
+          $ref: "#/components/schemas/Location"
+        photo:
+          $ref: "#/components/schemas/DamagePhoto"
+
+    DamagePhoto:
+      type: object
+      required:
+        - id
+        - url
+        - vin
+        - damageId
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Photo Id
+        url:
+          type: string
+          description: URL to photo
+        comment:
+          type: string
+          maxLength: 2000
+          description: Message of the Comment the Attachment is connected to
+        vin:
+          $ref: "#/components/schemas/VIN"
+        damageId:
+          type: string
+          maxLength: 40
+          description: External Damage Id
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    MessageContainer:
+      type: object
+      properties:
+        damageReported:
+          $ref: '#/components/schemas/DamageReported'
+        damageResolved:
+          $ref: '#/components/schemas/DamageResolved'
+        attachmentCreate:
+          $ref: '#/components/schemas/DamagePhotoUpdated'
+
+    Messages:
+      type: array
+      items:
+        $ref: '#/components/schemas/MessageContainer'
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+    MessagesConfirmed:
+      type: object
+      properties:
+        confirmations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Confirmation'
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

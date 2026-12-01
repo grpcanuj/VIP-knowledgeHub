@@ -1,0 +1,322 @@
+openapi: 3.0.3
+info:
+  title: CMS Standard - VLI 3.1 Rail API v1 (Outgoing - Push)
+  description: |
+    This is the SyncroTESS CMS Standard API for Rail.
+  version: 1.0.0
+servers:
+- url: "https://{baseUrl}"
+  description: Customer
+  variables:
+    baseUrl:
+      description: Base URL of the customer hosted API
+      default: example.com/api
+paths:
+  /rail/announced:
+    post:
+      description: Rail visit was announced.
+      operationId: railAnnounced
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RailAnnounced"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /rail/canceled:
+    post:
+      description: Rail visit was canceled.
+      operationId: railCanceled
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RailCanceled"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /rail/left:
+    post:
+      description: Rail visit was set to status left.
+      operationId: railLeft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RailLeft"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /rail/updated:
+    post:
+      description: Rail visit was updated.
+      operationId: railUpdated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RailUpdated"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+components:
+  schemas:
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+    Carrier:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    Location:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    RailAnnounced:
+      required:
+      - visitId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        visitId:
+          maxLength: 35
+          type: string
+          description: the unique id of the visit
+        externalId:
+          type: string
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+        carrier:
+          $ref: "#/components/schemas/Carrier"
+        plannedPosition:
+          type: string
+    RailCanceled:
+      required:
+      - visitId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        visitId:
+          maxLength: 35
+          type: string
+          description: the unique id of the visit
+        externalId:
+          type: string
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+        carrier:
+          $ref: "#/components/schemas/Carrier"
+    OutboundCargoInformation:
+      type: object
+      properties:
+        trips:
+          type: array
+          description: A list of outbound trips
+          items:
+            $ref: "#/components/schemas/OutboundTrip"
+      description: Information about the outbound cargo of the rail
+    OutboundTrip:
+      required:
+      - externalTripReference
+      - vehicles
+      type: object
+      properties:
+        externalTripReference:
+          type: string
+        wagonNumber:
+          type: string
+        sequenceInTrain:
+          type: integer
+          format: int32
+        currentPosition:
+          $ref: "#/components/schemas/WagonPosition"
+        destination:
+          $ref: "#/components/schemas/Location"
+        vehicles:
+          type: array
+          description: A list of vehicles
+          items:
+            $ref: "#/components/schemas/Vehicle"
+      description: A list of outbound trips
+    RailLeft:
+      required:
+      - visitId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        visitId:
+          maxLength: 35
+          type: string
+          description: the unique id of the visit
+        externalId:
+          type: string
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+        carrier:
+          $ref: "#/components/schemas/Carrier"
+        timeOfArrival:
+          type: string
+          format: date-time
+        timeOfDeparture:
+          type: string
+          format: date-time
+        timeOfCompletion:
+          type: string
+          format: date-time
+        outBoundCargoInformation:
+          $ref: "#/components/schemas/OutboundCargoInformation"
+    Vehicle:
+      required:
+      - vin
+      type: object
+      properties:
+        vin:
+          maxLength: 20
+          type: string
+        nextLocation:
+          $ref: "#/components/schemas/Location"
+      description: A list of vehicles
+    WagonPosition:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+          description: Code of the position
+        name:
+          type: string
+          description: Name of the Position
+      description: Wagon position of the train at the location/terminal where it arrived
+    RailUpdated:
+      required:
+      - visitId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        visitId:
+          maxLength: 35
+          type: string
+          description: the unique id of the visit
+        externalId:
+          type: string
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+        location:
+          $ref: "#/components/schemas/Location"
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+        carrier:
+          $ref: "#/components/schemas/Carrier"
+        plannedPosition:
+          type: string
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Confirmation"
+    ClientError:
+      description: "Bad Request, Unauthorized, Forbidden, ..."
+    ServerError:
+      description: Internal Server Error

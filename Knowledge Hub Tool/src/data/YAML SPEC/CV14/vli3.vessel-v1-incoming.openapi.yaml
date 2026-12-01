@@ -1,0 +1,360 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Vessel API (Incoming)
+  x-inform-context-name: vessel
+  description: Vli3 Vessel API
+  version: 1.0.0
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/vessel/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+
+paths:
+  /vessel/announced:
+    post:
+      operationId: vesselAnnounced
+      x-inform-command-options:
+        location: location.code
+        vesselCode: vesselIdentifier.code
+        imo: vesselIdentifier.imo
+        externalReferenceIn: inboundVoyageNumber
+        externalReferenceOut: outboundVoyageNumber
+        estArrival: estimatedTimeOfArrival
+        estDeparture: estimatedTimeOfDeparture
+      x-inform-indexed-value-paths:
+        - vesselIdentifier.code
+        - vesselIdentifier.imo
+        - inboundVoyageNumber
+        - outboundVoyageNumber
+      description: |
+        Announced a vessel visit.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VesselAnnounced'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vessel/inbound/vehicleplanned:
+    post:
+      operationId: vehiclePlannedToInboundVessel
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        vesselCode: visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        imo: visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        externalReferenceIn: visitIdentifier.voyageIdentifier.voyageNumber
+        vin: vin
+        externalTripReference: externalTripReference
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        - visitIdentifier.voyageIdentifier.voyageNumber
+        - vin
+      description: |
+        Planed a vehicle onto a vessel as inbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehiclePlannedToInboundVessel'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vessel/outbound/vehicleplanned:
+    post:
+      operationId: vehiclePlannedToOutboundVessel
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        vesselCode: visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        imo: visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        externalReferenceOut: visitIdentifier.voyageIdentifier.voyageNumber
+        vin: vin
+        externalTripReference: externalTripReference
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        - visitIdentifier.voyageIdentifier.voyageNumber
+        - vin
+      description: |
+        Planed a vehicle onto a vessel as outbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehiclePlannedToOutboundVessel'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vessel/inbound/vehicleremoved:
+    post:
+      operationId: vehicleRemovedFromInboundVessel
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        vesselCode: visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        imo: visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        externalReferenceIn: visitIdentifier.voyageIdentifier.voyageNumber
+        vin: vin
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        - visitIdentifier.voyageIdentifier.voyageNumber
+        - vin
+      description: |
+        Removed a vehicle from a vessel as inbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleRemovedFromInboundVessel'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vessel/outbound/vehicleremoved:
+    post:
+      operationId: vehicleRemovedFromOutboundVessel
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        vesselCode: visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        imo: visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        externalReferenceOut: visitIdentifier.voyageIdentifier.voyageNumber
+        vin: vin
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.code
+        - visitIdentifier.voyageIdentifier.vesselIdentifier.imo
+        - visitIdentifier.voyageIdentifier.voyageNumber
+        - vin
+      description: |
+        Removed a vehicle from a vessel as outbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleRemovedFromOutboundVessel'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+components:
+  schemas:
+    VesselAnnounced:
+      type: object
+      required:
+        - location
+        - vesselIdentifier
+      additionalProperties: true
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+        vesselIdentifier:
+          $ref: '#/components/schemas/VesselIdentifier'
+        inboundVoyageNumber:
+          $ref: '#/components/schemas/VoyageNumber'
+        outboundVoyageNumber:
+          $ref: '#/components/schemas/VoyageNumber'
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+
+    VehiclePlannedToInboundVessel:
+      type: object
+      required:
+        - location
+        - vin
+        - visitIdentifier
+      additionalProperties: true
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+        visitIdentifier:
+          $ref: '#/components/schemas/VisitIdentifier'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        externalTripReference:
+          $ref: '#/components/schemas/ExternalTripReference'
+
+    VehiclePlannedToOutboundVessel:
+      type: object
+      required:
+        - location
+        - vin
+        - visitIdentifier
+      additionalProperties: true
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+        visitIdentifier:
+          $ref: '#/components/schemas/VisitIdentifier'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        externalTripReference:
+          $ref: '#/components/schemas/ExternalTripReference'
+
+    VehicleRemovedFromInboundVessel:
+      type: object
+      required:
+        - location
+        - vin
+        - visitIdentifier
+      additionalProperties: true
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+        visitIdentifier:
+          $ref: '#/components/schemas/VisitIdentifier'
+        vin:
+          $ref: '#/components/schemas/VIN'
+
+    VehicleRemovedFromOutboundVessel:
+      type: object
+      required:
+        - location
+        - vin
+        - visitIdentifier
+      additionalProperties: true
+      properties:
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+        visitIdentifier:
+          $ref: '#/components/schemas/VisitIdentifier'
+        vin:
+          $ref: '#/components/schemas/VIN'
+
+    VisitIdentifier:
+      type: object
+      description: Information to uniquely identify the (already announced) vessel visit in CMS. Either the CMS-internal identifier or voyage identifier must be given which CMS uses to identify the vessel visit
+      properties:
+        visitId:
+          type: string
+          maxLength: 100
+          description: Unique CMS internal ID (Visit code)
+        voyageIdentifier:
+          $ref: '#/components/schemas/VoyageIdentifier'
+
+    VoyageIdentifier:
+      type: object
+      required:
+        - vessel
+        - voyageNumber
+      properties:
+        vesselIdentifier:
+          $ref: '#/components/schemas/VesselIdentifier'
+        voyageNumber:
+          $ref: '#/components/schemas/VoyageNumber'
+
+    VesselIdentifier:
+      type: object
+      description: Either the code or imo-number must be given to uniquely identify the vessel.
+      properties:
+        code:
+          type: string
+          maxLength: 50
+          description: CMS internal
+        imo:
+          type: string
+          maxLength: 11
+          description: 7-digit IMO vessel identification number (in future this is maybe extended to 8 digits)
+
+    VIN:
+      type: string
+      maxLength: 20
+      description: Vehicle Identification Number
+
+    ExternalTripReference:
+      type: string
+      maxLength: 20
+      description: Reference number of the trip the vehicle shall be booked to. A suitable trip will be created if not existing or not specified
+
+    VoyageNumber:
+      type: string
+      maxLength: 35
+      description: Voyage number of the vessel visit
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

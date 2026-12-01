@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# Input documents live on the VM (DOCS_DIR) and are never committed
+Knowledge_Hub_Build_Pipeline_4/source_docs/
+
+# Everything the pipeline generates
+Knowledge_Hub_Build_Pipeline_4/output/
+Knowledge_Hub_Build_Pipeline_4/domains/*/*.draft.yaml
+Knowledge_Hub_Build_Pipeline_4/domains/*/fields.yaml
+Knowledge_Hub_Build_Pipeline_4/domains/*/interfaces.yaml
+Knowledge_Hub_Build_Pipeline_4/domains/*/REVIEW_REPORT.md
+Knowledge_Hub_Build_Pipeline_4/domains/*/RUN_REPORT_*.md
+Knowledge Hub Tool/src/data/exampleData.generated.js
+Knowledge Hub Tool/public/openapi/

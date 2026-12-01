@@ -1,0 +1,250 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Damage API v1 (Incoming)
+  x-inform-context-name: damage
+  description: |
+    Specification for messages to SyncroTESS CMS regarding damages.
+    Messages are processed asynchronously, a status 200 HTTP response merely indicates that the message was received by VLI3 and stored for later processing.
+  version: 1.0.0
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/damage/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+paths:
+  /reported:
+    post:
+      operationId: damageReported
+      x-inform-command-options:
+        handlingUnit: vin
+        externalId: damage.id
+        portion: damage.area.code
+        severity: damage.severity.code
+        damageType: damage.type.code
+        damageClassification: damage.classification
+        aiagCode: damage.aiagCode
+        causeType: damage.causeType.code
+        organization: damage.responsibleParty.code
+        location: location.code
+        inspector: reportedBy
+      x-inform-indexed-value-paths:
+        - vin
+        - damage.id
+      description: |
+        Report a Damage.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageReported'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /resolved:
+    post:
+      operationId: damageResolved
+      x-inform-command-options:
+        externalId: damage.id
+        portion: damage.area.code
+        severity: damage.severity.code
+        damageType: damage.type.code
+        damageClassification: damage.classification
+        location: location.code
+        solvedBy: resolvedBy
+      x-inform-indexed-value-paths:
+        - vin
+        - damage.id
+      description: |
+        Resolve a Damage.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageResolved'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+components:
+  schemas:
+    VIN:
+      type: string
+      maxLength: 20
+      description: The Vehicle Identification Number
+
+    AIAGCode:
+      type: string
+      maxLength: 5
+      format: aiag
+      description: The AIAG Code for the reported damage.
+
+    Organization:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: The Organization Code
+        name:
+          type: string
+          description: The Organization Name
+
+    CauseType:
+      type: object
+      description: Damage Cause Type
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: Damage Cause Code
+        description:
+          type: string
+          description: Damage Cause Description
+
+    Type:
+      type: object
+      description: Type of the damage
+      example: Scratch
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Severity:
+      type: object
+      description: How bad is the damage.
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Classification:
+      type: string
+      description: Classification of the Damage
+      example: CA, CNA, CNAD, QM-Check
+
+    DamageArea:
+      type: object
+      description: Damage Area
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Damage:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Optional Unique Identifier for the Damage.
+        area:
+          $ref: '#/components/schemas/DamageArea'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        type:
+          $ref: '#/components/schemas/Type'
+        classification:
+          $ref: '#/components/schemas/Classification'
+        aiagCode:
+          $ref: '#/components/schemas/AIAGCode'
+        causeType:
+          $ref: '#/components/schemas/CauseType'
+        responsibleParty:
+          $ref: '#/components/schemas/Organization'
+
+    DamageReported:
+      type: object
+      required:
+        - vin
+        - damage
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        damage:
+          $ref: '#/components/schemas/Damage'
+        location:
+          $ref: '#/components/schemas/Location'
+        reportedBy:
+          type: string
+
+    DamageResolved:
+      type: object
+      required:
+        - vin
+        - damage
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        damage:
+          $ref: '#/components/schemas/Damage'
+        location:
+          $ref: '#/components/schemas/Location'
+        resolvedBy:
+          type: string
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

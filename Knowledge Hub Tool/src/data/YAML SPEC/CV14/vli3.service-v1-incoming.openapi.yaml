@@ -1,0 +1,892 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Service API v1 (Incoming)
+  x-inform-context-name: service
+  description: |
+    Specification for messages to WMS regarding services.
+    Messages are processed asynchronously, a status 200 HTTP response merely indicates that the message was received by VLI3 and stored for later processing.
+  version: 1.1.0
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/service/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+paths:
+  /order/created:
+    post:
+      operationId: serviceCreated
+      x-inform-command-name: InterfaceServiceOrderCreated
+      x-inform-command-options:
+        externalId: serviceOrderId
+        handlingUnit: vin
+        serviceType: service.code
+      x-inform-indexed-value-paths:
+        - serviceOrderId
+        - vin
+      description: |
+        Service was created.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCreated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /order/completed:
+    post:
+      operationId: serviceCompleted
+      x-inform-command-name: InterfaceServiceOrderCompleted
+      x-inform-command-options:
+        endTime: message.occurredAt
+        externalId: serviceOrderId
+        handlingUnit: vin
+        serviceType: service.code
+      x-inform-indexed-value-paths:
+        - serviceOrderId
+        - vin
+      description: |
+        Service was completed.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCompleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /order/canceled:
+    post:
+      operationId: serviceCanceled
+      x-inform-command-name: InterfaceServiceOrderCanceled
+      x-inform-command-options:
+        cancelationTime: message.occurredAt
+        externalId: serviceOrderId
+        handlingUnit: vin
+        serviceType: service.code
+      x-inform-indexed-value-paths:
+        - serviceOrderId
+        - vin
+      description: |
+        Service was canceled.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceCanceled'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+
+  /order/partsUpdated:
+    post:
+      operationId: servicePartsUpdated
+      x-inform-command-name: InterfaceServiceOrderPartsUpdated
+      x-inform-command-options:
+        externalId: serviceOrderId
+        handlingUnit: vin
+        serviceType: service.code
+        partUpdates: partUpdates
+        partUpdatesListIsExhaustive: partUpdatesListIsExhaustive
+      x-inform-indexed-value-paths:
+        - serviceOrderId
+        - vin
+        - service.code
+      description: |
+        The parts of a service order were updated.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServicePartsUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /serviceTypeUpdated:
+    post:
+      operationId: serviceTypeUpdated
+      x-inform-command-name: SERVICE_EDIT
+      x-inform-command-options:
+        FIX: code
+        name: name
+        description: description
+        make: makeCode
+        model: modelCodes
+        active: active
+        serviceOrderType: serviceOrderTypeCode
+        defaultDuration: defaultDurationInMinutes
+        subServices: subServiceCodes
+        orderExternalReference: externalReference
+        position: positionCode
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Service. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTypeUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /serviceTypeDeleted:
+    post:
+      operationId: serviceTypeDeleted
+      x-inform-command-name: SERVICE_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Delete a Service. This message is to be sent to Syncrotess.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTypeDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /activityUpdated:
+    post:
+      operationId: activityUpdated
+      tags:
+        - basedata
+      description: |
+        Create or Edit a Activity. 
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /checkPlanUpdated:
+    post:
+      operationId: checkPlanUpdated
+      tags:
+        - basedata
+      description: |
+        Create or Edit a check plan.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckPlanUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /organizationUpdated:
+    post:
+      operationId: organizationUpdated
+      x-inform-command-name: ORGANIZATIONANDADDRESSEDIT
+      x-inform-command-options:
+        code: code
+        name: name
+        location: organizationLocationCode
+        description: description
+        addressStreet: address.street
+        addressZip: address.zipCode
+        addressCity: address.city
+        addressState: address.state
+        addressCountry: address.country
+        addressType: address.type
+        addressBox: address.box
+        gpsEast: address.gpsEast
+        gpsNorth: address.gpsNorth
+
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Organization was created or data has changed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /organizationDeleted:
+    post:
+      operationId: organizationDeleted
+      x-inform-command-name: ORGANIZATION_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Organization was deleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrganizationDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+components:
+  schemas:
+    ActivityOverride:
+      type: object
+      description: overrides activity data during the creation of a service order. Activity base data are not changed
+      additionalProperties: true
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: id of service type
+          example: 'WASHING'
+        remark:
+          type: string
+          description: Remark shown to the user who fulfill the service
+        duration:
+          type: integer
+          description: planned duration in minutes.
+        ignore:
+          type: boolean
+          default: false
+          description: if true no task for this activity is created
+        inputData:
+          type: array
+          items:
+            $ref: '#/components/schemas/InputData'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Part'
+        requestedData:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestedData'
+
+    ActivityUpdated:
+      type: object
+      additionalProperties: true
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: id of activity type
+          example: 'WASHING'
+        name:
+          type: string
+          description: name of activity type
+          example: 'Washing'
+        description:
+          type: string
+          description: description of activity type
+          example: 'Car has to be washed'
+        serviceOrderTypeCode:
+          type: string
+          maxLength: 40
+          description: if set a service with the same code and name is created
+        remark:
+          type: string
+          description: Remark shown to the user who fulfill the service
+        duration:
+          type: integer
+          description: planned duration in minutes.
+        inputData:
+          type: array
+          items:
+            $ref: '#/components/schemas/InputData'
+        parts:
+          type: array
+          items:
+            $ref: '#/components/schemas/Part'
+        checkPlanCode:
+          type: string
+        requestedData:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestedData'
+
+    CheckPlanUpdated:
+      type: object
+      additionalProperties: true
+      required:
+        - code
+      properties:
+        code:
+          type: string
+          description: id of check plan
+          example: 'PDI'
+        name:
+          type: string
+          description: name of check plan
+          example: 'PDI check'
+        description:
+          type: string
+          description: description of check plan
+          example: 'Check plan for PDI'
+        checkItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/CheckItem'
+
+    ServiceOrderId:
+      type: string
+      maxLength: 40
+      description: |
+        Identifier of the particular service order for future messages.
+        The id is always dictated by the message publisher.
+        If the message publisher does not provide an id, future messages should reference the service order by the vin and service.code.
+    VIN:
+      type: string
+      maxLength: 20
+
+    Service:
+      required:
+        - code
+      type: object
+      properties:
+        code:
+          type: string
+          description: id of service type
+          example: WASHING
+        name:
+          type: string
+          description: name of service type
+          example: Washing
+        description:
+          type: string
+          description: description of service type
+          example: Car has to be washed
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Customer:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    ServiceCreated:
+      type: object
+      required:
+        - vin
+        - service
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        serviceOrderId:
+          $ref: '#/components/schemas/ServiceOrderId'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        serviceCode:
+          type: string
+        customer:
+          $ref: '#/components/schemas/Customer'
+        targetTime:
+          type: string
+          format: date-time
+          description: time when the service has to be completed
+        activityOverrides:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActivityOverride'
+          description: override or add data for the creation of tasks. This data is added to the activity data defined in the base data
+
+    ServiceCompleted:
+      type: object
+      required:
+        - location
+      additionalProperties: true
+      description: |
+        Service was completed. Either the serviceOrderId or the vin an service.code must be provided.
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        serviceOrderId:
+          $ref: '#/components/schemas/ServiceOrderId'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        service:
+          $ref: '#/components/schemas/Service'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    ServiceCanceled:
+      type: object
+      required:
+        - location
+      additionalProperties: true
+      description: |
+        Service was canceled. Either the serviceOrderId or the vin an service.code must be provided.
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        serviceOrderId:
+          $ref: '#/components/schemas/ServiceOrderId'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        service:
+          $ref: '#/components/schemas/Service'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    ServicePartsUpdated:
+      type: object
+      required:
+        - location
+        - message
+        - partUpdates
+      additionalProperties: true
+      description: |
+        The parts of a service order were updated. Either the serviceOrderId or the vin an service.code must be provided.
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        serviceOrderId:
+          $ref: '#/components/schemas/ServiceOrderId'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        service:
+          $ref: '#/components/schemas/Service'
+        location:
+          $ref: '#/components/schemas/Location'
+        partUpdates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServicePartUpdate'
+        partUpdatesListIsExhaustive:
+          type: boolean
+          default: false
+          description: |
+            If true, the partUpdates list is assumed to contain all parts for this service order. In that case, any existing parts that are not in the partUpdates list will be removed from the service order.
+            If false (default), only the part quantities specified in the partUpdates list will be adjusted.
+
+    ServicePartUpdate:
+      type: object
+      description: |
+        Information about a part and its quantity for the service order.
+        The quantity of this part can be provided in one of two ways. Exactly one of these two properties must be provided:
+        - setQuantity: The new quantity of the part for the service order.
+        - addQuantity: The additional quantity that was added to the existing quantity of the part for the service order. May be negative to indicate that quantities were removed.
+
+        The part is identified by the partNo. If the part is not known to the system, it will be created automatically using the provided part properties, or default values.
+        If the part is known, it will be updated with the provided properties (if present).
+      required:
+        - partNo
+      additionalProperties: true
+      properties:
+        partNo:
+          type: string
+          description: Unique reference to the type of the part.
+        partProperties:
+          $ref: '#/components/schemas/PartProperties'
+        setQuantity:
+          type: number
+          format: int32
+          minimum: 0
+          description: New quantity of the part that was connected to the service order.
+        addQuantity:
+          type: number
+          format: int32
+          description: Quantity of the part that was added to the service order, additional to the existing quantity. May be negative to remove part quantities.
+
+    PartProperties:
+      type: object
+      description: |
+        This object may be used to specify the properties of the part (base data).
+        The provided properties are used to create or update the part type in the system base data.
+        When updating, absent properties are not changed, while null valued properties cause the property to be set to null.
+      # Note: These properties are a subset of the properties available in the PartType schema from the warehouse api.
+      # Some properties were left out intentionally, because they don't seem useful in the context of ad-hoc part creation.
+      additionalProperties: true
+      properties:
+        price:
+          type: number
+          format: double
+          description: The price of this part (for charging purposes).
+        currency:
+          type: string
+          description: ISO 4217 currency
+        minStock:
+          type: number
+          format: integer
+          description: The minimum stock quantity of this part, below which someone should be notified to reorder the part (see property notifyMailTemplateOfMinStock).
+        notifyMailTemplateOfMinStock:
+          type: string
+          description: Identifier of the email template that is send out if stock is below min stock.
+        unitOfMeasurement:
+          type: string
+          description: pieces, litres
+        serialNoRequired:
+          type: boolean
+          default: false
+          description: A scan of the serial number is required during installation, e.g. to record the serial number of the part that was installed.
+        specificSerialNo:
+          type: boolean
+          default: false
+          description: A specific serial number of this part is required during installation.
+        scanRequired:
+          type: boolean
+          default: false
+          description: A scan of the part number is required during installation, e.g. to ensure the correct part is used.
+        necessaryForOrderCompletion:
+          type: boolean
+          default: true
+          description: This part is needed before an order can be completed
+        planningHorizon:
+          type: number
+          format: integer
+          description: If the vpc scheduler is configured to consider the parts stock, this is the number of days in the future after which the part is considered to be available, regardless of stock or purchase order ETAs.
+        noPicking:
+          type: boolean
+          default: false
+          description: This part should be excluded from part picking processes.
+        description:
+          type: string
+          description: A textual description of part
+
+    ServiceTypeUpdated:
+      type: object
+      description: Service
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 40
+        name:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+          maxLength: 2000
+        makeCode:
+          type: string
+          maxLength: 20
+        modelCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 50
+        active:
+          type: boolean
+          default: true
+        serviceOrderTypeCode:
+          type: string
+          maxLength: 40
+        defaultDurationInMinutes:
+          type: number
+          format: double
+          default: 0
+        subServiceCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        activityCodes:
+          type: array
+          items:
+            type: string
+            maxLength: 40
+        externalReference:
+          type: string
+          maxLength: 20
+        positionCode:
+          type: string
+          maxLength: 30
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    ServiceTypeDeleted:
+      type: object
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 40
+        location:
+          $ref: '#/components/schemas/Location'
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+    Part:
+      type: object
+      properties:
+        partNo:
+          type: string
+        quantity:
+          type: number
+        serialNoRequired:
+          type: boolean
+          default: false
+          description: A scan of the serial number is required during installation, e.g. to record the serial number of the part that was installed.
+        scanRequired:
+          type: boolean
+          default: false
+          description: A scan of the part number is required during installation, e.g. to ensure the correct part is used.
+        necessaryForOrderCompletion:
+          type: boolean
+          default: true
+          description: This part is needed before an order can be completed
+        noPicking:
+          type: boolean
+          default: false
+          description: This part should be excluded from part picking processes.
+        price:
+          type: number
+          format: double
+          description: The price of this part (for charging purposes).
+        currency:
+          type: string
+          description: ISO 4217 currency
+        description:
+          type: string
+          description: A textual description of part
+
+    InputData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        value:
+          type: string
+
+    RequestedData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/DataType'
+        selectionsValues:
+          $ref: '#/components/schemas/SelectionValues'
+
+    DataType:
+      type: string
+      enum:
+        - number
+        - string
+        - selection
+
+    CheckItem:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        initialValue:
+          $ref: '#/components/schemas/CheckResult'
+        mandatory:
+          type: boolean
+        returnResult:
+          type: boolean
+        type:
+          $ref: '#/components/schemas/DataType'
+        selectionsValues:
+          $ref: '#/components/schemas/SelectionValues'
+
+    CheckResult:
+      type: string
+      enum:
+        - OK
+        - NOT_OK
+        - UNCHECKED
+
+    SelectionValues:
+      type: array
+      items:
+         type: string
+
+    OrganizationUpdated:
+      type: object
+      description: Organization
+      required:
+        - code
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 120
+        organizationType:
+          $ref: '#/components/schemas/OrganizationType'
+        description:
+          type: string
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/Location'
+        address:
+          $ref: '#/components/schemas/OrgAddress'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    OrganizationDeleted:
+      type: object
+      required:
+        - code
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 50
+        location:
+          $ref: '#/components/schemas/Location'
+
+    OrganizationType:
+      type: string
+      enum:
+        - YARDOPERATOR
+        - DISTRIBUTOR
+        - CARRIER
+        - SHIPPING_LINE
+        - DEALER
+        - CUSTOMER
+        - OPERATOR
+        - BOOKING_AGENT
+        - SHIPPING_AGENT
+        - OTHER
+
+    OrgAddress:
+      type: object
+      properties:
+        street:
+          type: string
+        zipCode:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+        gpsEast:
+          type: number
+          format: double
+        gpsNorth:
+          type: number
+          format: double
+        type:
+          type: string
+          description: Type of the address, e.g., 'POSTAGE', 'BILLING', etc.
+          enum:
+            - POSTAGE
+            - BILLING
+            - VEHICLE_DROP_SHIP
+            - VEHICLE_SHIP_TO
+            - SECONDARY_VEHICLE_SHIP_TO
+        box:
+          type: string
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

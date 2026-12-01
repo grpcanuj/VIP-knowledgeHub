@@ -1,0 +1,156 @@
+openapi: 3.0.3
+info:
+  title: CMS Standard - VLI 3.1 Hold API v1 (Outgoing - Push)
+  description: |
+    This is the SyncroTESS CMS Standard API for Holds.
+  version: 1.0.0
+servers:
+- url: "https://{baseUrl}"
+  description: Customer
+  variables:
+    baseUrl:
+      description: Base URL of the customer hosted API
+      default: example.com/api
+paths:
+  /created:
+    post:
+      description: A hold has been created
+      operationId: holdCreated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HoldCreated"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /released:
+    post:
+      description: A hold has been released
+      operationId: holdReleased
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HoldReleased"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+components:
+  schemas:
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+    HoldCreated:
+      required:
+      - holdType
+      - location
+      - vin
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        vin:
+          maxLength: 20
+          type: string
+          description: The Vehicle Identification Number
+        holdType:
+          $ref: "#/components/schemas/HoldType"
+        location:
+          $ref: "#/components/schemas/Location"
+        externalId:
+          type: string
+          description: Optional unique identifier for the hold
+        info:
+          type: string
+          description: Optional info for the hold
+        plannedReleaseDate:
+          type: string
+          description: Optional planned release date for the hold
+          format: date-time
+    HoldType:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      description: Type of the hold
+    Location:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    HoldReleased:
+      required:
+      - holdType
+      - location
+      - vin
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        vin:
+          maxLength: 20
+          type: string
+          description: The Vehicle Identification Number
+        holdType:
+          $ref: "#/components/schemas/HoldType"
+        location:
+          $ref: "#/components/schemas/Location"
+        externalId:
+          type: string
+          description: Optional unique identifier for the hold
+        confirmationCode:
+          type: string
+        releaseTime:
+          type: string
+          description: Release date for the hold
+          format: date-time
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Confirmation"
+    ClientError:
+      description: "Bad Request, Unauthorized, Forbidden, ..."
+    ServerError:
+      description: Internal Server Error

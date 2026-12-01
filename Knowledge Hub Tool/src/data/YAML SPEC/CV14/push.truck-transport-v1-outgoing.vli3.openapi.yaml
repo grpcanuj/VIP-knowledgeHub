@@ -1,0 +1,351 @@
+openapi: 3.0.3
+info:
+  title: CMS Standard - VLI 3.1 Truck Transport API v1 (Outgoing - Push)
+  description: |
+    This is the SyncroTESS CMS Standard API for the Truck Transport context.
+  version: 1.0.0
+servers:
+- url: "https://{baseUrl}"
+  description: Customer
+  variables:
+    baseUrl:
+      description: Base URL of the customer hosted API
+      default: example.com/api
+paths:
+  /trucktransport/truckVisitAnnounced:
+    post:
+      description: Truckvisit data Announced.
+      operationId: truckVisitAnnounced
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TruckVisitAnnounced"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /trucktransport/truckvisitcanceled:
+    post:
+      description: Truck visit canceled.
+      operationId: truckVisitCanceled
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TruckVisitCanceled"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /trucktransport/truckvisitleft:
+    post:
+      description: Truck left compound.
+      operationId: truckVisitLeft
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TruckVisitLeft"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /trucktransport/truckvisitupdate:
+    post:
+      description: Truckvisit data updated.
+      operationId: truckVisitUpdated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TruckVisitUpdated"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+components:
+  schemas:
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    TruckVisitAnnounced:
+      required:
+      - location
+      - truck
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        truck:
+          $ref: "#/components/schemas/VliTTTruck"
+        driver:
+          $ref: "#/components/schemas/VliTTTruckDriver"
+        location:
+          $ref: "#/components/schemas/VliTTLocation"
+        plannedPosition:
+          $ref: "#/components/schemas/VliTTPosition"
+        estimatedArrival:
+          type: string
+          description: Timestamp when the visit is estimated to arrive
+          format: date-time
+        estimatedDeparture:
+          type: string
+          description: Timestamp when the visit is estimated to depart
+          format: date-time
+        externalReferenceInbound:
+          type: string
+          description: Optional Tour number for incoming leg.
+        externalReferenceOutbound:
+          type: string
+          description: Optional Tour number for outgoing leg.
+        externalId:
+          type: string
+          description: Optional Unique Identifier for the Truck Transport.
+        visitId:
+          type: string
+    VliTTLocation:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    VliTTOrganization:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    VliTTPosition:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    VliTTTruck:
+      required:
+      - carrier
+      type: object
+      properties:
+        carrier:
+          $ref: "#/components/schemas/VliTTOrganization"
+        transportMeanName:
+          type: string
+    VliTTTruckDriver:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    TruckVisitCanceled:
+      required:
+      - location
+      - truck
+      - truckVisitIdentifier
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        truckVisitIdentifier:
+          $ref: "#/components/schemas/VliTTTruckVisitIdentifier"
+        location:
+          $ref: "#/components/schemas/VliTTLocation"
+        truck:
+          $ref: "#/components/schemas/VliTTTruck"
+        estArrival:
+          type: string
+          description: Estimated Arrival Date-Time for the Truck.
+          format: date-time
+        estDeparture:
+          type: string
+          description: Estimated Departure Date-Time for the Truck.
+          format: date-time
+    VliTTTruckVisitIdentifier:
+      type: object
+      properties:
+        visitId:
+          type: string
+        externalId:
+          type: string
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+    TruckVisitLeft:
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        truck:
+          $ref: "#/components/schemas/VliTTTruck"
+        driver:
+          $ref: "#/components/schemas/VliTTTruckDriver"
+        externalReferenceInbound:
+          type: string
+        externalReferenceOutbound:
+          type: string
+        externalId:
+          type: string
+        visitId:
+          type: string
+        location:
+          $ref: "#/components/schemas/VliTTLocation"
+        timeOfArrival:
+          type: string
+          format: date-time
+        timeOfCompletion:
+          type: string
+          format: date-time
+        timeOfDeparture:
+          type: string
+          format: date-time
+        estArrival:
+          type: string
+          format: date-time
+        estDeparture:
+          type: string
+          format: date-time
+        outboundCargoInformation:
+          $ref: "#/components/schemas/VliTTOutboundCargoInformation"
+    VliTTOutboundCargoInformation:
+      type: object
+      properties:
+        trips:
+          type: array
+          description: A list of outbound trips
+          items:
+            $ref: "#/components/schemas/VliTTOutboundTrip"
+    VliTTOutboundTrip:
+      required:
+      - externalTripReference
+      - vehicles
+      type: object
+      properties:
+        externalTripReference:
+          maxLength: 20
+          minLength: 0
+          type: string
+          description: Reference number of the trip the vehicle shall be booked to.
+            A suitable trip will be created if not existing or not specified
+        destination:
+          $ref: "#/components/schemas/VliTTLocation"
+        vehicles:
+          type: array
+          description: A list of vehicles
+          items:
+            $ref: "#/components/schemas/VliTTOutboundVehicle"
+      description: A list of outbound trips
+    VliTTOutboundVehicle:
+      required:
+      - vin
+      type: object
+      properties:
+        vin:
+          maxLength: 20
+          minLength: 0
+          type: string
+        nextLocation:
+          $ref: "#/components/schemas/VliTTLocation"
+      description: A list of vehicles
+    TruckVisitUpdated:
+      required:
+      - location
+      - truck
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        truck:
+          $ref: "#/components/schemas/VliTTTruck"
+        driver:
+          $ref: "#/components/schemas/VliTTTruckDriver"
+        location:
+          $ref: "#/components/schemas/VliTTLocation"
+        plannedPosition:
+          $ref: "#/components/schemas/VliTTPosition"
+        estimatedArrival:
+          type: string
+          description: Timestamp when the visit is estimated to arrive
+          format: date-time
+        estimatedDeparture:
+          type: string
+          description: Timestamp when the visit is estimated to depart
+          format: date-time
+        externalReferenceInbound:
+          type: string
+          description: Optional Tour number for incoming leg.
+        externalReferenceOutbound:
+          type: string
+          description: Optional Tour number for outgoing leg.
+        externalId:
+          type: string
+          description: Optional Unique Identifier for the Truck Transport.
+        visitId:
+          type: string
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Confirmation"
+    ClientError:
+      description: "Bad Request, Unauthorized, Forbidden, ..."
+    ServerError:
+      description: Internal Server Error

@@ -1,0 +1,116 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Field",
+  "description": "One field of an interface, the same shape for every CV: the common values of the field-mapping workbooks (field id, field name, payload level, data type, format / allowed values, description, AndSoft column) and the per-interface objects mandatory, key, nullability_default, constraints_validation, mapping_rules and example_value ({interface id: value}). Other source columns are not extracted. Interfaces reference fields by field_id.",
+  "type": "object",
+  "required": [
+    "field_id",
+    "field_name"
+  ],
+  "properties": {
+    "field_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$",
+      "description": "Unique kebab-case key: the interface family (cv07, cv09, cv09b, cv14, ...) + the slugged payload path (Payload Level + field name), plus the leg (-response / -webhook / -internal) for fields that are not request fields, e.g. cv09-trip-legs-assetid. The same payload path in the other interfaces of one family (CV07_01..03) is one field; families are never merged."
+    },
+    "field_name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Field Name as the source writes it (the last path segment, e.g. 'code' under payload level 'location')"
+    },
+    "payload_level": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Payload Level: the parent object path the field sits under, e.g. 'shipment.orders.pickUp' (workbook column as written; CV14: derived from the field path, 'Root' for a top-level field)"
+    },
+    "data_type": {
+      "type": "string",
+      "description": "Data type as the source writes it, e.g. 'String(35)' (workbooks) or 'string' (CV14 documents)"
+    },
+    "mandatory": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Mandatory column as written: M = mandatory, C = conditional, O = optional, optionally with a qualifier such as 'M (POST)'. Absent when the source gives no mark. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "key": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Key column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "nullability_default": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Nullability / Default column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "format_allowed_values": {
+      "type": "string",
+      "description": "Format / allowed values, e.g. 'Fixed: CATVIP' (CV07) or 'max length 35; Allowed: A, B' (CV14)"
+    },
+    "constraints_validation": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Constraints & validation text (workbooks, CV14 quality rules). Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "description": {
+      "type": "string",
+      "description": "Field Description column"
+    },
+    "andsoft_column": {
+      "type": "string",
+      "description": "The AndSoft side of the mapping: 'AndSoft Source' / 'AndSoft Target' (CV07), 'AndSoft e-TMS Table / Column' (CV08) or 'AndSoft TMS Table / Column' (CV09), exactly as written"
+    },
+    "mapping_rules": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "'Mapping Rules' (CV07) / 'Mapping Rules & Transformation' (CV04, CV08-CV10) column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"Sent as is.\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "example_value": {
+      "type": "object",
+      "minProperties": 1,
+      "description": "Example Value column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"TRIP-2024-001\"}.",
+      "propertyNames": {
+        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "additionalProperties": false
+}

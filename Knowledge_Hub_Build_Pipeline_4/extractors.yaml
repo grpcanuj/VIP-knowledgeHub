@@ -1,0 +1,18 @@
+# Which extractor reads which source document in source_docs/ (matched by file name glob).
+extractors:
+  # CV04 (SAP), CV05 (eCAT), CV07 (Shippeo), CV08 (2020M), CV09 (Transics / ZF SCALAR), CV09b, CV10 (FMS) and CV18 (Basware):
+  # one extractor reading ONLY the field-mapping workbooks (source_docs/CVnn_FieldMapping.xlsx) - no Word document.
+  # Interfaces are those on each workbook's index sheet; fields follow the common schemas/field.schema.json (common
+  # values at the top level; mandatory, key, nullability, constraints, mapping rules and example value per interface;
+  # other workbook columns are not extracted).
+  - family: CV04-CV18
+    source_glob: "CV*_FieldMapping.xlsx"
+    script: scripts/extract_field_mapping.py
+    usage: "python3 scripts/extract_field_mapping.py --all   # or: <xlsx> [--id <CVnn_nn>] [--out-dir <domain-dir>]"
+
+  # VLI3 contract template (Versions table + "Message CV14_NN.x" sections).
+  # scripts/extract_cv14_oms_wms.py reads the previous CV14 template and no longer matches these documents.
+  - family: CV14
+    source_glob: "CATVIP CV14_*.docx"
+    script: scripts/extract_cv14_vli3.py
+    usage: "python3 scripts/extract_cv14_vli3.py --all"

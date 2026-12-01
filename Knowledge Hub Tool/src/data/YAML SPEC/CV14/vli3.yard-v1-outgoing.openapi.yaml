@@ -1,0 +1,582 @@
+openapi: 3.0.3
+info:
+  title: VLI3 Yard API v1 (Outgoing)
+  description: |
+    Specification for messages published by SyncroTESS CMS regarding yard processes.
+  version: 1.0.0
+servers:
+  - url: 'https://{baseUrl}'
+    description: Customer
+    variables:
+      baseUrl:
+        default: 'example.com/api'
+        description: Base URL of the customer hosted API
+tags:
+  - name: push
+    description: Push endpoints called by VLI3. The customer needs to provide these endpoints.
+  - name: pull
+    description: Pull endpoints are provided by VLI3. The customer can call these endpoints to retrieve and confirm messages.
+paths:
+  /vehicle/arrived:
+    post:
+      operationId: vehicleArrived
+      tags:
+        - push
+      description: |
+        A vehicle arrived on the compound.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleArrived'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/left:
+    post:
+      operationId: vehicleLeft
+      tags:
+        - push
+      description: |
+        A vehicle left the compound.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleLeft'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/delivered:
+    post:
+      operationId: vehicleDelivered
+      tags:
+        - push
+      description: |
+        A vehicle has been delivered
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VehicleDelivered'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/readyforpickup:
+    post:
+      operationId: readyForPickup
+      tags:
+        - push
+      description: |
+        A vehicle is ready for pickup by the carrier.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadyForPickup'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/readyforpickupcanceled:
+    post:
+      operationId: readyForPickupCanceled
+      tags:
+        - push
+      description: |
+        ReadyForPickup status was revoked.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadyForPickupCanceled'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/readyfortransport:
+    post:
+      operationId: readyForTransport
+      tags:
+        - push
+      description: |
+        A vehicle is ready for transport by the carrier.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadyForTransport'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/readyfortransportcanceled:
+    post:
+      operationId: readyForTransportCanceled
+      tags:
+        - push
+      description: |
+        ReadyForTransport status was revoked.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadyForTransportCanceled'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/targetdeliverytimeupdated:
+    post:
+      operationId: targetDeliveryTimeUpdated
+      tags:
+        - push
+      description: |
+        A vehicle's target delivery time updated.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetDeliveryTimeUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/transformationCompleted:
+    post:
+      operationId: transformationCompleted
+      tags:
+        - push
+      description: |
+        A vehicles transformation was completed.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformationCompleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/transformationStarted:
+    post:
+      operationId: transformationStarted
+      tags:
+        - push
+      description: |
+        A vehicles transformation has started.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransformationStarted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /vehicle/positionupdated:
+    post:
+      operationId: positionUpdated
+      tags:
+        - push
+      description: |
+        The parking position of the vehicle on the yard changed.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PositionUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /messages:
+    servers:
+      - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/pull/v1/{customer}'
+        description: INFORM Pull API (all contexts)
+        variables:
+          stage:
+            default: 'vli.qual'
+            enum:
+              - 'vli.qual'  # qualification
+              - 'vli'       # production
+          customer:
+            default: 'demo'
+            description: customer id
+    get:
+      operationId: getMessages
+      tags:
+        - pull
+      parameters:
+        - name: message_names
+          in: query
+          description: An optional comma-separated list of Message names (capitalized operation names). Can also be sent as query array.
+          schema:
+            type: array
+            items:
+              type: string
+      description: |
+        Retrieve saved outbound messages that have not been sent or picked up. Messages need to be confirmed manually for them to be removed from the outbox.
+      responses:
+        200:
+          description: All non received Messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Messages'
+
+  /messages/confirm:
+    servers:
+      - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/pull/v1/{customer}'
+        description: VLI3 Pull API (same for all contexts)
+        variables:
+          stage:
+            default: 'vli.qual'
+            enum:
+              - 'vli.qual'  # qualification
+              - 'vli'       # production
+          customer:
+            default: 'demo'
+            description: customer id
+    post:
+      operationId: messagesConfirmed
+      tags:
+        - pull
+      description: |
+        Confirm a list of messages by id to remove them from the outbox
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MessagesConfirmed'
+      responses:
+        200:
+          description: Messages were removed from the outbox
+components:
+  schemas:
+    VIN:
+      type: string
+      maxLength: 20
+
+    Position:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        slot:
+          type: integer
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Organization:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    VehicleArrived:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        carrier:
+          $ref: '#/components/schemas/Organization'
+        position:
+          $ref: '#/components/schemas/Position'
+
+    VehicleLeft:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        nextLocation:
+          $ref: '#/components/schemas/Location'
+        carrier:
+          $ref: '#/components/schemas/Organization'
+
+    VehicleDelivered:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    ReadyForPickup:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        currentPosition:
+          $ref: '#/components/schemas/Position'
+
+    ReadyForPickupCanceled:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        currentPosition:
+          $ref: '#/components/schemas/Position'
+
+    ReadyForTransport:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        nextLocation:
+          $ref: '#/components/schemas/Location'
+
+    ReadyForTransportCanceled:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    TargetDeliveryTimeUpdated:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+        - targetDeliveryTime
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        targetDeliveryTime:
+          type: string
+          format: date-time
+
+    TransformationCompleted:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+    TransformationStarted:
+      additionalProperties: true
+      type: object
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+
+
+    PositionUpdated:
+      type: object
+      additionalProperties: true
+      required:
+        - vin
+        - location
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        vin:
+          $ref: '#/components/schemas/VIN'
+        location:
+          $ref: '#/components/schemas/Location'
+        position:
+          $ref: '#/components/schemas/Position'
+
+    MessageContainer:
+      type: object
+      properties:
+        vehicleArrived:
+          $ref: '#/components/schemas/VehicleArrived'
+        vehicleLeft:
+          $ref: '#/components/schemas/VehicleLeft'
+        vehicleDelivered:
+          $ref: '#/components/schemas/VehicleDelivered'
+        readyForPickup:
+          $ref: '#/components/schemas/ReadyForPickup'
+        readyForTransport:
+          $ref: '#/components/schemas/ReadyForTransport'
+        readyForTransportCanceled:
+          $ref: '#/components/schemas/ReadyForTransportCanceled'
+        targetDeliveryTimeUpdated:
+          $ref: '#/components/schemas/TargetDeliveryTimeUpdated'
+        transformationCompleted:
+          $ref: '#/components/schemas/TransformationCompleted'
+        transformationStarted:
+          $ref: '#/components/schemas/TransformationStarted'
+        positionUpdated:
+          $ref: '#/components/schemas/PositionUpdated'
+
+    Messages:
+      type: array
+      items:
+        $ref: '#/components/schemas/MessageContainer'
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+    MessagesConfirmed:
+      type: object
+      properties:
+        confirmations:
+          type: array
+          items:
+            $ref: '#/components/schemas/Confirmation'
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error
+

@@ -1,0 +1,605 @@
+openapi: 3.0.3
+info:
+  title: 'VLI3 Truck Transport API v1 (Incoming)'
+  x-inform-context-name: truck-transport
+  description: |
+    Specification for messages to SyncroTESS CMS regarding truck transport processes.
+    Messages are processed asynchronously, a status 200 HTTP response merely indicates that the message was received by VLI3 and stored for later processing.
+  version: 1.0.1
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/truck-transport/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+paths:
+  /truckvisit/announced:
+    post:
+      operationId: truckVisitAnnounced
+      x-inform-command-name: InterfaceTruckTransportVisitAnnounce
+      x-inform-command-options:
+        carrier: truck.carrier.code
+        transportMeanName: truck.transportMeanName
+        driverName: driver.code
+        location: location.code
+        position: plannedPosition.code
+        estArrival: estimatedArrival
+        estDeparture: estimatedDeparture
+        externalReferenceIn: externalReferenceInbound
+        externalReferenceOut: externalReferenceOutbound
+        externalId: externalId
+        visitId: visitId
+      x-inform-indexed-value-paths:
+        - externalReferenceInbound
+        - externalReferenceOutbound
+        - externalId
+        - visitId
+      description: |
+        Announce a truck transport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitAnnounced'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /truckvisit/left:
+    post:
+      operationId: truckVisitLeft
+      x-inform-command-name: InterfaceTruckTransportVisitLeft
+      x-inform-command-options:
+        visitId: truckVisitIdentifier.visitId
+        externalId: truckVisitIdentifier.externalId
+        externalReferenceIn: truckVisitIdentifier.externalReferenceInbound
+        externalReferenceOut: truckVisitIdentifier.externalReferenceOutbound
+        leftTime: leftTime
+      x-inform-indexed-value-paths:
+        - truckVisitIdentifier.visitId
+        - truckVisitIdentifier.externalId
+        - truckVisitIdentifier.externalReferenceInbound
+        - truckVisitIdentifier.externalReferenceOutbound
+      description: |
+        Set Truck visit left
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitLeft'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /truckvisit/canceled:
+    post:
+      operationId: truckVisitCanceled
+      x-inform-command-name: InterfaceTruckTransportVisitCancel
+      x-inform-command-options:
+        visitId: truckVisitIdentifier.visitId
+        externalId: truckVisitIdentifier.externalId
+        externalReferenceIn: truckVisitIdentifier.externalReferenceInbound
+        externalReferenceOut: truckVisitIdentifier.externalReferenceOutbound
+      x-inform-indexed-value-paths:
+        - truckVisitIdentifier.visitId
+        - truckVisitIdentifier.externalId
+        - truckVisitIdentifier.externalReferenceInbound
+        - truckVisitIdentifier.externalReferenceOutbound
+      description: |
+        Cancels a truck transport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitCanceled'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /truckvisit/loadplanning/vehicleadded:
+    post:
+      operationId: truckVisitVehicleAdded
+      x-inform-command-name: InterfaceTruckTransportAddVehicle
+      x-inform-command-options:
+        visitId: truckVisitIdentifier.visitId
+        externalId: truckVisitIdentifier.externalId
+        externalReferenceIn: truckVisitIdentifier.externalReferenceInbound
+        externalReferenceOut: truckVisitIdentifier.externalReferenceOutbound
+        handlingUnitId: vin
+        direction: direction
+        billOfLading: billOfLading
+      x-inform-indexed-value-paths:
+        - truckVisitIdentifier.visitId
+        - truckVisitIdentifier.externalId
+        - truckVisitIdentifier.externalReferenceInbound
+        - truckVisitIdentifier.externalReferenceOutbound
+        - vin
+      description: |
+        Vehicle has been planned to a truck transport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitVehicleAdded'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /truckvisit/loadplanning/vehicleremoved:
+    post:
+      operationId: truckVisitVehicleRemoved
+      x-inform-command-name: InterfaceTruckTransportRemoveVehicle
+      x-inform-command-options:
+        visitId: truckVisitIdentifier.visitId
+        externalId: truckVisitIdentifier.externalId
+        externalReferenceIn: truckVisitIdentifier.externalReferenceInbound
+        externalReferenceOut: truckVisitIdentifier.externalReferenceOutbound
+        handlingUnit: vin
+        direction: direction
+      x-inform-indexed-value-paths:
+        - truckVisitIdentifier.visitId
+        - truckVisitIdentifier.externalId
+        - truckVisitIdentifier.externalReferenceInbound
+        - truckVisitIdentifier.externalReferenceOutbound
+        - vin
+      description: |
+        Planned vehicle has been removed from truck transport
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitVehicleRemoved'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /truckvisit/vehicleloaded:
+    post:
+      operationId: truckVisitVehicleLoaded
+      x-inform-command-name: InterfaceTruckTransportVehicleLoaded
+      x-inform-command-options:
+        handlingUnit: vin
+        visitId: truckVisitIdentifier.visitId
+        externalId: truckVisitIdentifier.externalId
+        externalReferenceIn: truckVisitIdentifier.externalReferenceInbound
+        externalReferenceOut: truckVisitIdentifier.externalReferenceOutbound
+        loadedTime: loadedTime
+      x-inform-indexed-value-paths:
+        - truckVisitIdentifier.visitId
+        - truckVisitIdentifier.externalId
+        - truckVisitIdentifier.externalReferenceInbound
+        - truckVisitIdentifier.externalReferenceOutbound
+        - vin
+      description: |
+        Change status of Handling Unit from On-Terminal to Loaded.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TruckVisitVehicleLoaded'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /dealer/updated:
+    post:
+      operationId: dealerUpdated
+      x-inform-command-name: InterfaceTruckTransportUpdateDealer
+      x-inform-command-options:
+        code: code
+        name: name
+        distributorCode: distributorCode
+        addressStreet: shippingAddress.street
+        addressZip: shippingAddress.zipCode
+        addressCity: shippingAddress.city
+        addressState: shippingAddress.state
+        addressCountry: shippingAddress.country
+      x-inform-indexed-value-paths:
+        - code
+      description: |
+        Dealer was created or data has changed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DealerUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /carrierUpdated:
+    post:
+      operationId: carrierUpdated
+      x-inform-command-name: ORGANIZATION_EDIT
+      x-inform-command-options:
+        FIX: code
+        name: name
+        location: organizationLocationCode
+        description: description
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Carrier was created or data has changed
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarrierUpdated'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /carrierDeleted:
+    post:
+      operationId: carrierDeleted
+      x-inform-command-name: ORGANIZATION_DELETE
+      x-inform-command-options:
+        FIX: code
+      x-inform-indexed-value-paths:
+        - code
+      tags:
+        - basedata
+      description: |
+        Carrier was deleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CarrierDeleted'
+      responses:
+        200:
+          $ref: '#/components/responses/Confirmed'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+components:
+  schemas:
+    Organization:
+      type: object
+      description: Truck carrier (organization) The carrier is required when creating a new visit, but optional during an update
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    TruckDriver:
+      type: object
+      description: Truck Driver
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Truck:
+      type: object
+      description: Information about the truck (Optional when performing an update.)
+      properties:
+        carrier:
+          $ref: '#/components/schemas/Organization'
+        transportMeanName:
+          type: string
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Position:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Address:
+      type: object
+      properties:
+        street:
+          type: string
+        zipCode:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        country:
+          type: string
+
+    Direction:
+      type: string
+      description: The direction of the vehicle, i.e. if it is entering (INCOMING) or leaving (OUTGOING) the compound
+      enum:
+        - INCOMING
+        - OUTGOING
+
+    TruckVisitIdentifier:
+      type: object
+      description: At least one of the properties must be given to identify the truck visit.
+      properties:
+        visitId:
+          type: string
+        externalId:
+          type: string
+          description: Unique Identifier for the Truck Transport.
+        externalReferenceInbound:
+          type: string
+          description: Optional Tour number for incoming leg.
+        externalReferenceOutbound:
+          type: string
+          description: Optional Tour number for outgoing leg.
+
+    TruckVisitAnnounced:
+      type: object
+      required:
+        - location
+      additionalProperties: true
+      properties:
+        truck:
+          $ref: '#/components/schemas/Truck'
+        driver:
+          $ref: '#/components/schemas/TruckDriver'
+        location:
+          $ref: '#/components/schemas/Location'
+        plannedPosition:
+          $ref: '#/components/schemas/Position'
+        estimatedArrival:
+          type: string
+          format: date-time
+          description: Optional Estimated Arrival Date-Time for the Truck.
+        estimatedDeparture:
+          type: string
+          format: date-time
+          description: Optional Estimated Departure Date-Time for the Truck.
+        externalReferenceInbound:
+          type: string
+          description: Optional Tour number for incoming leg.
+        externalReferenceOutbound:
+          type: string
+          description: Optional Tour number for outgoing leg.
+        externalId:
+          type: string
+          description: Optional Unique Identifier for the Truck Transport.
+        visitId:
+          type: string
+          description: Optional Unique Identifier for the Truck Transport.
+        message:
+          $ref: '#/components/schemas/Message'
+
+    TruckVisitLeft:
+      type: object
+      required:
+        - truckVisitIdentifier
+        - location
+      additionalProperties: true
+      properties:
+        truckVisitIdentifier:
+          $ref: '#/components/schemas/TruckVisitIdentifier'
+        leftTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    TruckVisitCanceled:
+      type: object
+      required:
+        - truckVisitIdentifier
+        - location
+      additionalProperties: true
+      properties:
+        truckVisitIdentifier:
+          $ref: '#/components/schemas/TruckVisitIdentifier'
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    TruckVisitVehicleAdded:
+      type: object
+      required:
+        - truckVisitIdentifier
+        - vin
+        - direction
+        - location
+      additionalProperties: true
+      properties:
+        truckVisitIdentifier:
+          $ref: '#/components/schemas/TruckVisitIdentifier'
+        vin:
+          type: string
+        direction:
+          $ref: '#/components/schemas/Direction'
+        billOfLading:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    TruckVisitVehicleRemoved:
+      type: object
+      required:
+        - truckVisitIdentifier
+        - vin
+        - location
+        - direction
+      additionalProperties: true
+      properties:
+        truckVisitIdentifier:
+          $ref: '#/components/schemas/TruckVisitIdentifier'
+        vin:
+          type: string
+        direction:
+          $ref: '#/components/schemas/Direction'
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    TruckVisitVehicleLoaded:
+      type: object
+      required:
+        - vin
+        - truckVisitIdentifier
+        - location
+      additionalProperties: true
+      properties:
+        vin:
+          type: string
+        truckVisitIdentifier:
+          $ref: '#/components/schemas/TruckVisitIdentifier'
+        loadedTime:
+          type: string
+          format: date-time
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    DealerUpdated:
+      type: object
+      required:
+        - code
+        - name
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        location:
+          $ref: '#/components/schemas/Location'
+        distributorCode:
+          type: string
+        shippingAddress:
+          $ref: '#/components/schemas/Address'
+
+    CarrierUpdated:
+      type: object
+      description: Organization
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        code:
+          type: string
+          maxLength: 50
+        name:
+          type: string
+          maxLength: 120
+          description: required for Create messages
+        organizationLocationCode:
+          type: string
+          maxLength: 50
+        description:
+          type: string
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/Location'
+        message:
+          $ref: '#/components/schemas/Message'
+
+    CarrierDeleted:
+      type: object
+      required:
+        - code
+        - location
+      additionalProperties: true
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        code:
+          type: string
+          maxLength: 50
+        location:
+          $ref: '#/components/schemas/Location'
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Confirmation'
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error

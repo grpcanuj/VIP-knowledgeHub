@@ -1,0 +1,490 @@
+openapi: 3.0.3
+info:
+  title: CMS Standard - VLI 3.1 Service API v1 (Outgoing - Push)
+  description: |
+    This is the SyncroTESS CMS Standard API for Services.
+  version: 1.0.2
+servers:
+- url: "https://{baseUrl}"
+  description: Customer
+  variables:
+    baseUrl:
+      description: Base URL of the customer hosted API
+      default: example.com/api
+paths:
+  /service/order/canceled:
+    post:
+      description: Service was canceled.
+      operationId: serviceCanceled
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCanceled"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /service/order/completed:
+    post:
+      description: Service was completed.
+      operationId: serviceCompleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCompleted"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /service/order/created:
+    post:
+      description: Service was created.
+      operationId: serviceCreated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceCreated"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /service/order/started:
+    post:
+      description: Service was started.
+      operationId: serviceStarted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceStarted"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /service/catalog/type/deleted:
+    post:
+      description: A type of service was deleted.
+      operationId: serviceTypeDeleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceTypeDeleted"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /service/catalog/type/updated:
+    post:
+      description: A type of service was updated.
+      operationId: serviceTypeUpdated
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceTypeUpdated"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+  /vehicle-inspection/completed:
+    post:
+      description: Inspection was completed.
+      operationId: vehicleInspectionCompleted
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehicleInspectionCompleted"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Confirmation"
+        "4XX":
+          $ref: "#/components/responses/ClientError"
+        "5XX":
+          $ref: "#/components/responses/ServerError"
+components:
+  schemas:
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+    Location:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+    Service:
+      required:
+      - code
+      type: object
+      properties:
+        code:
+          type: string
+          description: id of service type
+          example: WASHING
+        name:
+          type: string
+          description: name of service type
+          example: Washing
+        description:
+          type: string
+          description: description of service type
+          example: Car has to be washed
+    ServiceCanceled:
+      required:
+      - location
+      - serviceOrderId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        serviceOrderId:
+          maxLength: 40
+          type: string
+          description: 'Identifier of the particular service order for future messages.
+            The id is always dictated by the message publisher. '
+        vin:
+          maxLength: 20
+          type: string
+        service:
+          $ref: "#/components/schemas/Service"
+        location:
+          $ref: "#/components/schemas/Location"
+    ServiceCompleted:
+      required:
+      - location
+      - serviceOrderId
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        serviceOrderId:
+          maxLength: 40
+          type: string
+          description: 'Identifier of the particular service order for future messages.
+            The id is always dictated by the message publisher. '
+        vin:
+          maxLength: 20
+          type: string
+        service:
+          $ref: "#/components/schemas/Service"
+        location:
+          $ref: "#/components/schemas/Location"
+    ServiceCreated:
+      required:
+      - location
+      - service
+      - serviceOrderId
+      - vin
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        serviceOrderId:
+          maxLength: 40
+          type: string
+          description: 'Identifier of the particular service order for future messages.
+            The id is always dictated by the message publisher. '
+        vin:
+          maxLength: 20
+          type: string
+        service:
+          $ref: "#/components/schemas/Service"
+        location:
+          $ref: "#/components/schemas/Location"
+    ServiceStarted:
+      required:
+      - location
+      - service
+      - serviceOrderId
+      - vin
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        serviceOrderId:
+          maxLength: 40
+          type: string
+          description: 'Identifier of the particular service order for future messages.
+            The id is always dictated by the message publisher. '
+        vin:
+          maxLength: 20
+          type: string
+        service:
+          $ref: "#/components/schemas/Service"
+        location:
+          $ref: "#/components/schemas/Location"
+    ServiceTypeDeleted:
+      required:
+      - code
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        code:
+          type: string
+          description: id of service type
+          example: WASHING
+    ServiceTypeUpdated:
+      required:
+      - code
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        code:
+          type: string
+          description: id of service type
+          example: WASHING
+        name:
+          type: string
+          description: name of service type
+          example: Washing
+        description:
+          type: string
+          description: description of service type
+          example: Car has to be washed
+    VehicleInspectionCompleted:
+      required:
+      - externalReference
+      - inspectionId
+      - reportUrl
+      - taskResults
+      - vin
+      type: object
+      properties:
+        message:
+          $ref: "#/components/schemas/Message"
+        inspectionId:
+          type: string
+        vin:
+          maxLength: 20
+          type: string
+        externalReference:
+          type: string
+          description: The external reference that was provided when the inspection
+            was created.
+        reportUrl:
+          type: string
+          description: The (permanent) URL to the inspection report PDF file. May
+            require authentication & authorization.
+        taskResults:
+          type: array
+          description: |
+            A list of task results, one for each task in the inspection template.
+            The order of the tasks is the same as in the template / inspection.
+            This list will only contain tasks that were actually completed by the inspector.
+            Each task will either contain a result or an attachment or comment.
+            This means the list may be shorter than the number of tasks in the template.
+          example: |-
+            [
+              {
+                "taskId": "myStringTask",
+                "stringValue": "value1",
+                "comment": "comment1",
+                "images": [
+                  "https://example.com/image1.jpg",
+                  "https://example.com/image2.jpg"
+                ]
+              },
+              {
+                "taskId": "myNumericTask",
+                "numericValue": 42.123,
+                "comment": "comment1",
+                "images": [
+                  "https://example.com/image3.jpg"
+                ]
+              },
+              {
+                "taskId": "myBooleanTask",
+                "booleanValue": false
+              },
+              {
+                "taskId": "myRadioTask",
+                "radioValue": "option1"
+              },
+              {
+                "taskId": "myDateTask",
+                "dateValue": "2023-01-01"
+              },
+              {
+                "taskId": "myTiresTask",
+                "tireValues": [
+                  {
+                    "position": "front-left",
+                    "treadDepth": 5.0,
+                    "rimCondition": "GOOD"
+                  },
+                  {
+                    "position": "front-right",
+                    "treadDepth": 2.0,
+                    "rimCondition": "ACCEPTABLE"
+                  },
+                  {
+                    "position": "rear-left",
+                    "treadDepth": 3.0,
+                    "rimCondition": "ACCEPTABLE"
+                  },
+                  {
+                    "position": "rear-right",
+                    "treadDepth": 4.0,
+                    "rimCondition": "POOR"
+                  }
+                ]
+              }
+            ]'
+          items:
+            $ref: "#/components/schemas/VehicleInspectionTaskResult"
+    VehicleInspectionTaskResult:
+      required:
+      - taskId
+      type: object
+      properties:
+        taskId:
+          type: string
+        stringValue:
+          type: string
+          description: present for StringTask
+        radioValue:
+          type: string
+          description: present for RadioTask
+        dateValue:
+          type: string
+          description: present for DateTask
+          format: date
+        numericValue:
+          type: number
+          description: present for NumericTask
+        booleanValue:
+          type: boolean
+          description: present for BooleanTask
+        tireValues:
+          type: array
+          description: List of tire values
+          items:
+            $ref: "#/components/schemas/VehicleInspectionTireValue"
+        comment:
+          type: string
+          description: Optional comment by the inspector regarding this task
+        imageUrls:
+          type: array
+          description: List of URLs to the images taken by the inspector for this
+            task
+          items:
+            type: string
+            description: The (permanent) image URL. May require authentication & authorization.
+            format: url
+      description: |-
+        The result of a single task in the inspection template.
+        The taskId is the unique identifier of the task in the template.
+        Only one of the value properties is present, depending on the task type.
+        The value property may be null or missing.
+    VehicleInspectionTireValue:
+      required:
+      - position
+      type: object
+      properties:
+        position:
+          type: string
+          description: |-
+            The position of the tire. E.g. front-left, front-right, rear-left, rear-right.
+            The exact value depends on the template.
+          example: front-left
+        treadDepth:
+          type: number
+          description: The tread depth in mm
+          format: double
+          example: 5.0
+        rimCondition:
+          type: string
+          description: The condition of the rim
+          enum:
+          - GOOD
+          - ACCEPTABLE
+          - POOR
+      description: |-
+        The result of a single tire inspection.
+        The position is the unique identifier of the tire in the containing tires task.
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Confirmation"
+    ClientError:
+      description: "Bad Request, Unauthorized, Forbidden, ..."
+    ServerError:
+      description: Internal Server Error

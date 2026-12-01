@@ -1,0 +1,48 @@
+name: knowledge-hub
+
+# develop -> dev (:8081), main -> uat (:8080). Pull requests build only; fork pull requests are skipped.
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+  workflow_dispatch:
+
+concurrency:
+  group: knowledge-hub-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  target:
+    # Fork PRs must never execute on the self-hosted VM.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: [self-hosted, windows, knowledge-hub]
+    outputs:
+      variant: ${{ steps.resolve.outputs.variant }}
+      env: ${{ steps.resolve.outputs.env }}
+    steps:
+      - id: resolve
+        shell: powershell
+        run: |
+          $v = ""; $e = ""
+          $ref = $env:GITHUB_REF
+          if ($ref -eq "refs/heads/develop") { $v = "default"; $e = "dev" }
+          elseif ($ref -eq "refs/heads/main") { $v = "default"; $e = "uat" }
+          if ($env:GITHUB_EVENT_NAME -eq "pull_request") { $v = ""; $e = "" }
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "variant=$v"
+          Add-Content -Encoding ascii -Path $env:GITHUB_OUTPUT -Value "env=$e"
+          Write-Host "Target: env='$e' variant='$v'"
+
+  build:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    uses: ./.github/workflows/_build.yml
+
+  deploy:
+    needs: [target, build]
+    if: needs.target.outputs.env != ''
+    uses: ./.github/workflows/_deploy.yml
+    with:
+      env_name: ${{ needs.target.outputs.env }}
+      variant: ${{ needs.target.outputs.variant }}

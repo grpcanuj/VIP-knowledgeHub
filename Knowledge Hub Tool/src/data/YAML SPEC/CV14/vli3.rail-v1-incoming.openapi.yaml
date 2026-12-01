@@ -1,0 +1,240 @@
+openapi: 3.0.3
+info:
+  title: Vli3 Rail API v1 (Incoming)
+  x-inform-context-name: rail
+  description: Vli3 Rail API
+  version: 1.0.0
+servers:
+  - url: 'https://{stage}.inform-shared-vli3.aws.inform-cloud.io/api/rail/v1/{customer}'
+    variables:
+      stage:
+        default: 'vli.qual'
+        enum:
+          - 'vli.qual' # qualification
+          - 'vli.prod' # production
+      customer:
+        default: 'demo'
+        description: customer id
+
+paths:
+  /rail/announced:
+    post:
+      operationId: railAnnounced
+      x-inform-command-options:
+        trainId: trainId
+        externalReferenceIn: externalReferenceInbound
+        externalReferenceOut: externalReferenceOutbound
+        estArrival: estimatedTimeOfArrival
+        estDeparture: estimatedTimeOfDeparture
+        carrier: carrier
+        plannedPosition: plannedPosition
+        location: location.code
+      x-inform-indexed-value-paths:
+        - trainId
+        - externalReferenceInbound
+        - externalReferenceOutbound
+      description: |
+        Announce a rail visit.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RailAnnounced"
+      responses:
+        200:
+          $ref: "#/components/responses/Confirmed"
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /rail/inbound/vehicleplanned:
+    post:
+      operationId: vehiclePlannedToInboundRailVisit
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        trainId: visitIdentifier.trainId
+        externalReferenceIn: visitIdentifier.externalReferenceInbound
+        vin: vin
+        externalTripReference: externalTripReference
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.trainId
+        - visitIdentifier.externalReferenceInbound
+        - vin
+      description: |
+        Planned a vehicle onto a rail visit as inbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehiclePlannedToRailVisit"
+      responses:
+        200:
+          $ref: "#/components/responses/Confirmed"
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+  /rail/outbound/vehicleplanned:
+    post:
+      operationId: vehiclePlannedToOutboundRailVisit
+      x-inform-command-options:
+        visit: visitIdentifier.visitId
+        trainId: visitIdentifier.trainId
+        externalReferenceOut: visitIdentifier.externalReferenceOutbound
+        vin: vin
+        externalTripReference: externalTripReference
+      x-inform-indexed-value-paths:
+        - visitIdentifier.visitId
+        - visitIdentifier.trainId
+        - visitIdentifier.externalReferenceOutbound
+        - vin
+      description: |
+        Planned a vehicle onto a rail visit as outbound cargo.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VehiclePlannedToRailVisit"
+      responses:
+        200:
+          $ref: "#/components/responses/Confirmed"
+        400:
+          $ref: '#/components/responses/BadRequest'
+        500:
+          $ref: '#/components/responses/Error'
+
+components:
+  schemas:
+    RailAnnounced:
+      type: object
+      required:
+        - location
+        - trainId
+      additionalProperties: true
+      properties:
+        location:
+          $ref: "#/components/schemas/Location"
+        trainId:
+          $ref: "#/components/schemas/ExternalReference"
+        externalReferenceInbound:
+          $ref: "#/components/schemas/ExternalReference"
+        externalReferenceOutbound:
+          $ref: "#/components/schemas/ExternalReference"
+        estimatedTimeOfArrival:
+          type: string
+          format: date-time
+        estimatedTimeOfDeparture:
+          type: string
+          format: date-time
+        carrier:
+          type: string
+        plannedPosition:
+          type: string
+
+    VehiclePlannedToRailVisit:
+      type: object
+      required:
+        - location
+        - vin
+        - visitIdentifier
+      additionalProperties: true
+      properties:
+        visitIdentifier:
+          $ref: "#/components/schemas/VisitIdentifier"
+        location:
+          $ref: "#/components/schemas/Location"
+        message:
+          $ref: "#/components/schemas/Message"
+        vin:
+          $ref: "#/components/schemas/VIN"
+        externalTripReference:
+          $ref: "#/components/schemas/ExternalReference"
+
+    VisitIdentifier:
+      type: object
+      minProperties: 1
+      properties:
+        visitId:
+          $ref: "#/components/schemas/VisitId"
+        trainId:
+          $ref: "#/components/schemas/TrainId"
+        externalReferenceInbound:
+          $ref: "#/components/schemas/ExternalReferenceInbound"
+        externalReferenceOutbound:
+          $ref: "#/components/schemas/ExternalReferenceOutbound"
+
+    VIN:
+      type: string
+      maxLength: 20
+      description: Vehicle Identification Number
+
+    ExternalReference:
+      type: string
+      maxLength: 20
+      description: Reference number of the trip the vehicle shall be booked to. A suitable trip will be created if not existing or not specified
+
+    VoyageNumber:
+      type: string
+      maxLength: 35
+      description: Voyage number of the vessel visit
+
+    Location:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    Message:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+
+    VisitId:
+      type: string
+      maxLength: 35
+      description: The code that identifies the visit in CMS
+
+    TrainId:
+      type: string
+      maxLength: 35
+
+    ExternalReferenceInbound:
+      type: string
+      maxLength: 35
+
+    ExternalReferenceOutbound:
+      type: string
+      maxLength: 35
+
+    Confirmation:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+
+  responses:
+    Confirmed:
+      description: OK
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Confirmation"
+
+    BadRequest:
+      description: Bad Request
+
+    Error:
+      description: Error
