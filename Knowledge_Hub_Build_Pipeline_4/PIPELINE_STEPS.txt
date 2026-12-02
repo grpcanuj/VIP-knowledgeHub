@@ -1,12 +1,13 @@
 KNOWLEDGE HUB BUILD PIPELINE - STEPS
 =====================================
-Scope    : 49 interfaces - CV04 (6), CV05 (11), CV07 (3), CV08 (4), CV09 (4), CV09b (2), CV10 (2), CV14 (15), CV18 (2)
+Scope    : 52 interfaces - CV03 (1), CV04 (6), CV05 (11), CV07 (3), CV08 (4), CV09 (4), CV09b (2), CV10 (2), CV14 (15), CV16 (1), CV18 (2), CV19 (1)
 Run from : the Knowledge_Hub_Build_Pipeline_4 folder (all paths below are relative to it)
 
 Overview
 --------
   source_docs/CV*_FieldMapping.xlsx   (CV07, CV08, CV09, CV09b, CV10)  -> scripts/extract_field_mapping.py
   source_docs/CATVIP CV14_*.docx      (CV14)                           -> scripts/extract_cv14_vli3.py
+  source_docs/CV03_*.docx, CATVIP CV16 / CV19 *.docx (CV03, CV16, CV19) -> scripts/extract_cv14_vli3.py
         |
         v
   1 EXTRACT   -> domains/<domain>/fields.draft.yaml, interfaces.draft.yaml, REVIEW_REPORT.md
@@ -84,12 +85,17 @@ STEP 1 - EXTRACT  (spec -> draft YAML + review report)
       written; "PUT / PATCH" operations give one endpoint per verb.
     - Not extracted: code-list, event and transco sheets.
 
-  CV14 (Word documents)   python3 scripts/extract_cv14_vli3.py --all
-    - Reads the VLI3-template documents. Extracts only what the Hub uses: interface id / name, source and target system,
+  CV14, CV03, CV16, CV19 (Word documents)   python3 scripts/extract_cv14_vli3.py --all
+    - Reads the VLI3-template documents. CV14_NN documents give the interface id CV14_NN (source / target from the file
+      name); CV03, CV16 and CV19 are single-interface documents: the id is the CVnn prefix (the interface is named
+      CV16_CATGATE_2_WMS, ...), source / target come from the "Interface <source> - <target>" title line, field ids start
+      with cv03 / cv16 / cv19, and the base URL is read from the "Rules common to all messages" rows when a message has none.
+      Response body tables (inside a message, or a common table named in 2.3.2) give response fields. Extracts only what the Hub uses: interface id / name, source and target system,
       endpoints (name, method, path, url), base URL, ticket / PR, YAML specification link and the field list. Owner,
       frequency, retry policy, status codes, headers, business rules and validation rules are not extracted.
-    - Fields use the same common field schema: field_name (last segment of the path), payload_level (parent object path,
-      "Root" for a top-level field), data_type, format_allowed_values, description, and the per-interface objects mandatory
+    - Fields use the same common field schema: field_name (the Field cell as written, e.g.
+      vehicles[].destination.city), payload_level (only when the field table has a "Payload Level" column in front of
+      the Field column - then the field path is level + name; none otherwise), data_type, format_allowed_values, description, and the per-interface objects mandatory
       (M / C / O from the document's status) and constraints_validation (quality rules). Fields from the request-body
       tables are request; the documented confirmation (messageId) is response. A field the document gives no
       description for gets the description TBD. A field in several messages keeps every distinct description, separated

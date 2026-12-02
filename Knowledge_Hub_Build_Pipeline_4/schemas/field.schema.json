@@ -16,12 +16,12 @@
     "field_name": {
       "type": "string",
       "minLength": 1,
-      "description": "Field Name as the source writes it (the last path segment, e.g. 'code' under payload level 'location')"
+      "description": "Field Name as the source writes it (workbooks: the name under its payload level, e.g. 'code' under 'location'; Word documents: the Field cell as written, e.g. 'vehicles[].destination.city')"
     },
     "payload_level": {
       "type": "string",
       "minLength": 1,
-      "description": "Payload Level: the parent object path the field sits under, e.g. 'shipment.orders.pickUp' (workbook column as written; CV14: derived from the field path, 'Root' for a top-level field)"
+      "description": "Payload Level: the parent object path the field sits under, e.g. 'shipment.orders.pickUp' (workbook column as written; Word documents: only when the field table has a Payload Level column, otherwise absent)"
     },
     "data_type": {
       "type": "string",
@@ -32,7 +32,7 @@
       "minProperties": 1,
       "description": "Mandatory column as written: M = mandatory, C = conditional, O = optional, optionally with a qualifier such as 'M (POST)'. Absent when the source gives no mark. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",
@@ -44,7 +44,7 @@
       "minProperties": 1,
       "description": "Key column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",
@@ -56,7 +56,7 @@
       "minProperties": 1,
       "description": "Nullability / Default column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",
@@ -72,7 +72,7 @@
       "minProperties": 1,
       "description": "Constraints & validation text (workbooks, CV14 quality rules). Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"M\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",
@@ -92,7 +92,7 @@
       "minProperties": 1,
       "description": "'Mapping Rules' (CV07) / 'Mapping Rules & Transformation' (CV04, CV08-CV10) column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"Sent as is.\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",
@@ -104,7 +104,7 @@
       "minProperties": 1,
       "description": "Example Value column as written. Stored per interface: {interface id: value}, e.g. {\"CV09_01\": \"TRIP-2024-001\"}.",
       "propertyNames": {
-        "pattern": "^CV\\d{2}[a-z]?_\\d{2}[a-z]?$"
+        "pattern": "^CV\\d{2}[a-z]?(_\\d{2}[a-z]?)?$"
       },
       "additionalProperties": {
         "type": "string",

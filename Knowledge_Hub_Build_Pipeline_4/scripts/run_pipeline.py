@@ -20,9 +20,11 @@ Usage (from the pipeline folder):
 """
 import argparse
 import html
+import os
 import shutil
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import yaml
@@ -41,6 +43,36 @@ def run(args, fatal=True, label=""):
             sys.exit(f"ERROR: {msg}")
         print(f"WARNING: {msg} (continuing)", flush=True)
     return rc
+
+
+def run_captured(args, log, label):
+    r = subprocess.run([PY, *map(str, args)], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    log.append(f"$ {' '.join(str(a) for a in args)}\n{r.stdout}{r.stderr}")
+    if r.returncode != 0:
+        log.append(f"WARNING: {label} exited with {r.returncode} (continuing)")
+    return r.returncode
+
+
+def interface_reports(iface_id, d, reports):
+    """Tracker, run report and HTML pages of one interface; touches only its own files, so it can run in parallel."""
+    log, pages, trackers = [], [], []
+    dest = reports / d.name
+    dest.mkdir(parents=True, exist_ok=True)
+    tracker = dest / f"{iface_id}_Findings_Tracker.xlsx"
+    if run_captured(["scripts/generate_findings_tracker.py", "--domain-dir", d, "--domain-name", d.name,
+                     "--interface-id", iface_id, "--out", tracker], log, f"tracker {iface_id}") == 0:
+        trackers.append((iface_id, tracker.name, tracker.relative_to(reports).as_posix()))
+    run_captured(["scripts/generate_run_report.py", "--domain-dir", d, "--interface-id", iface_id],
+                 log, f"run report {iface_id}")
+    for name in (f"RUN_REPORT_{iface_id}.md", "REVIEW_REPORT.md"):
+        md = d / name
+        if not md.is_file():
+            continue
+        page = dest / (md.stem + ".html")
+        if run_captured(["scripts/md_to_html.py", md, "--out", page, "--title", f"{iface_id} - {md.stem}"],
+                        log, f"html {iface_id} {name}") == 0:
+            pages.append((iface_id, md.stem, page.relative_to(reports).as_posix()))
+    return "\n".join(log), pages, trackers
 
 
 def clean_generated(out, ui, domains):
@@ -129,23 +161,13 @@ def main():
 
     print("\n== Step 5: reports")
     pages, trackers = [], []
-    for iface_id, d in list_interfaces(domains):
-        dest = reports / d.name
-        dest.mkdir(parents=True, exist_ok=True)
-        tracker = dest / f"{iface_id}_Findings_Tracker.xlsx"
-        if run(["scripts/generate_findings_tracker.py", "--domain-dir", d, "--domain-name", d.name,
-                "--interface-id", iface_id, "--out", tracker], fatal=False, label=f"tracker {iface_id}") == 0:
-            trackers.append((iface_id, tracker.name, tracker.relative_to(reports).as_posix()))
-        run(["scripts/generate_run_report.py", "--domain-dir", d, "--interface-id", iface_id],
-            fatal=False, label=f"run report {iface_id}")
-        for name in (f"RUN_REPORT_{iface_id}.md", "REVIEW_REPORT.md"):
-            md = d / name
-            if not md.is_file():
-                continue
-            page = dest / (md.stem + ".html")
-            if run(["scripts/md_to_html.py", md, "--out", page, "--title", f"{iface_id} - {md.stem}"],
-                   fatal=False, label=f"html {iface_id} {name}") == 0:
-                pages.append((iface_id, md.stem, page.relative_to(reports).as_posix()))
+    with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 2)) as pool:
+        jobs = [pool.submit(interface_reports, i, d, reports) for i, d in list_interfaces(domains)]
+        for job in as_completed(jobs):
+            log, p, t = job.result()
+            print(log, flush=True)
+            pages += p
+            trackers += t
     run(["scripts/review_to_html.py", "--domains-dir", domains, "--out", reports / "REVIEW_MISSING_DATA.html"],
         fatal=False, label="missing-data page")
     write_index(reports, pages, trackers)

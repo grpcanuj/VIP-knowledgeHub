@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Extract the CV14 OMS <-> WMS (INFORM VLI3 contract template) Word specs to Knowledge Hub draft YAML.
+"""Extract the INFORM VLI3 contract template Word specs (CV14 OMS <-> WMS, CV03, CV16, CV19) to Knowledge Hub draft YAML.
 
-This reads the newer "CATVIP CV14_NN Integration <SRC> to <DST>-<Name> V1.docx" documents, which follow
-the VLI3 contract template (Versions table, Section 1 interface overview, Section 2 one block per
-message).
+This reads the "CATVIP CV14_NN Integration <SRC> to <DST>-<Name> V1.docx" documents and the single-interface
+documents ("CATVIP CV16 Interface Contract and Messages ...", "CV03_SAP_WMS_Interface_Contract_and_Messages.docx"),
+which all follow the VLI3 contract template (Versions table, Section 1 interface overview, Section 2 one block per
+message). CV14 documents get the id CV14_NN; single-interface documents get the id of their CVnn prefix and read
+source / target system from the "Interface <source> - <target>" title line.
 
-One interface is produced per document. Every message ("Message CV14_NN.x") becomes one entry under
+One interface is produced per document. Every message ("Message CV14_NN.x", "Message CV16.0x") becomes one entry under
 `endpoints`; the fields of all messages are merged into one glossary field list.
 
 Usage:
-    python3 scripts/extract_cv14_vli3.py --all                       # every CATVIP CV14_* doc in source_docs/
+    python3 scripts/extract_cv14_vli3.py --all                       # every *.docx in source_docs/
     python3 scripts/extract_cv14_vli3.py "<docx>" [--id ID] [--name NAME] [--out-dir DIR]
 
 Output (per domain folder, same layout as the other extractors; schemas in schemas/):
-    fields.draft.yaml      records of the common field.schema.json (the common values plus payload_level)
+    fields.draft.yaml      records of the common field.schema.json (the common values)
     interfaces.draft.yaml  interface.schema.json record
     REVIEW_REPORT.md       what to confirm before promoting
 
@@ -23,6 +25,8 @@ How the template is read (by table header / "Ref" number, never by fixed positio
     message catalog table                -> cross-check of method / URL per message
     2.2.1                                -> endpoint path, HTTP method, base URL
     2.3.1                                -> request model
+    "Response body" tables / common tables named by 2.3.2 (`see table "Visit"`) -> response fields
+    "Rules common to all messages"       -> base URL when a message gives none
     "Field | Type | Format / Length | Status | Card. / Default | Description" table -> fields
     "<src> field (source) | <dst> field (target)" table -> oms_field / wms_field (a '?' cell is left out)
     2.9.1 JSON example                   -> checked against the field table
@@ -56,10 +60,13 @@ def inherit_base_urls(endpoints):
             endpoint["base_url"] = base
             endpoint["base_url_note"] = INFERRED_BASE_NOTE
 
-SYSTEM_NAMES = {"OMS": "OMS", "WMS": "WMS"}
 URL_VARIABLE = re.compile(r"\{([A-Za-z][\w-]*)\}")
-MESSAGE_HEADING = re.compile(r"^Message\s+(CV14_\d+(?:\.\d+)?)\s*[–—-]\s*(.+)$")
+MESSAGE_HEADING = re.compile(r"^Message\s+(CV\d{2}[_.]\d+(?:\.\d+)?)\s*[–—-]\s*(.+)$", re.IGNORECASE)
+CV14_FILE = re.compile(r"CV14_(\d{2})\s+Integration\s+(OMS|WMS)\s+to\s+(OMS|WMS)-(.+?)\s+V(\d+)")
+SINGLE_FILE = re.compile(r"^(?:CATVIP\s+)?(CV\d{2})(?=[\s_])")
+TITLE_SYSTEMS = re.compile(r"^(?:CV\d{2}\s+)?Interface\s+(.+?)\s+[–—-]\s+(.+)$")
 UNKNOWN_MARKS = {"", "?", "tbd", "n/a", "-", "–"}
+NO_PARENT_LEVELS = {"root", "—"}
 
 
 # ---------------------------------------------------------------- helpers
@@ -129,8 +136,16 @@ def split_note(text):
 def new_message(msg_id, name):
     return {
         "id": msg_id, "name": name, "refs": {}, "fields": [], "mapping": [], "command_options": {},
-        "reference_values": None, "behaviours": {}, "example_lines": [], "example": None,
+        "reference_values": None, "behaviours": {}, "example_lines": [], "example": None, "response_tables": [],
     }
+
+
+def field_header(head):
+    """(index of the Field column, index of an optional 'Payload Level' column before it) when `head` is a field table header."""
+    for i, name in enumerate(head):
+        if name in ("field", "field name") and len(head) >= i + 5 and "type" in head[i + 1]:
+            return i, (i - 1 if i and head[i - 1].startswith("payload level") else None)
+    return None
 
 
 def classify_table(table):
@@ -146,7 +161,7 @@ def classify_table(table):
         return "catalog", rows
     if head[0] == "reference":
         return "links", rows
-    if head[0] == "field" and len(head) >= 5 and "type" in head[1]:
+    if field_header(head):
         return "fields", rows
     if "(source)" in head[0]:
         return "mapping", rows
@@ -164,10 +179,11 @@ def classify_table(table):
 def walk_document(doc):
     info = {
         "front": [], "versions": {}, "links": {}, "refs": {}, "catalog": [], "messages": [],
-        "appendix": [], "other_tables": [],
+        "appendix": [], "other_tables": [], "common_tables": {},
     }
     current = None  # message being filled; None = document level
     capture_example = False
+    caption = ""  # last body paragraph: names the field table that follows ("Request body: X", "Visit (response of ...)")
     for element in doc.element.body.iterchildren():
         tag = element.tag.split("}")[1]
         if tag == "p":
@@ -180,13 +196,14 @@ def walk_document(doc):
                     current = None
                 match = MESSAGE_HEADING.match(text) if style.startswith("Heading 2") else None
                 if match:
-                    current = new_message(match.group(1), clean(match.group(2)))
+                    current = new_message(match.group(1).upper(), clean(match.group(2)))
                     info["messages"].append(current)
                 elif style.startswith("Heading 2"):
                     current = None
                 continue
             if not text:
                 continue
+            caption = text
             if not info["messages"] and not info["versions"] and not info["refs"] and len(info["front"]) < 3:
                 info["front"].append(text)
             elif current is not None and re.match(r"^2\.9\.\d+\b", text):
@@ -210,8 +227,10 @@ def walk_document(doc):
                     if len(cells) >= 4 and cells[0]:
                         scope[cells[0]] = {"item": cells[1], "status": cells[2], "lines": row_lines(row, 3)}
             elif current is not None:
-                if kind == "fields":
-                    current["fields"].extend(parse_field_rows(rows[1:]))
+                if kind == "fields" and caption.lower().startswith("response"):
+                    current["response_tables"].append(parse_field_rows(rows))
+                elif kind == "fields":
+                    current["fields"].extend(parse_field_rows(rows))
                 elif kind == "mapping":
                     current["mapping"] = {"header": rows[0], "rows": rows[1:]}
                 elif kind == "command_options":
@@ -220,6 +239,10 @@ def walk_document(doc):
                     current["reference_values"] = [r[0] for r in rows[1:] if r and r[0]]
                 elif kind == "behaviours":
                     current["behaviours"] = {r[0]: r[1] for r in rows[1:] if len(r) > 1}
+            elif kind == "fields":
+                name = re.match(r"[A-Za-z]\w*", caption)
+                if name:
+                    info["common_tables"][name.group(0)] = parse_field_rows(rows)
             else:
                 info["other_tables"].append(rows[0])
     for message in info["messages"]:
@@ -228,15 +251,24 @@ def walk_document(doc):
 
 
 def parse_field_rows(rows):
+    """Field table (header row first) -> field rows. A payload level is kept only when the table has a 'Payload Level'
+    column; then `path` is level + name (unless the name already starts with the level) and `name` stays as written."""
+    field_i, level_i = field_header([h.lower() for h in rows[0]])
     parsed = []
-    for cells in rows:
-        if len(cells) < 4 or not cells[0]:
+    for cells in rows[1:]:
+        if len(cells) < field_i + 4 or not cells[field_i]:
             continue
-        cells = cells + [""] * (6 - len(cells))
-        parsed.append({
-            "path": cells[0], "type": cells[1], "format": cells[2], "status": cells[3].lower(),
-            "card": cells[4], "description": cells[5],
-        })
+        cells = cells + [""] * (field_i + 6 - len(cells))
+        name = cells[field_i]
+        level = cells[level_i] if level_i is not None and cells[level_i].lower() not in UNKNOWN_MARKS | NO_PARENT_LEVELS else ""
+        path = name if not level or name == level or name.startswith(level + ".") else f"{level}.{name}"
+        row = {
+            "path": path, "name": name, "type": cells[field_i + 1], "format": cells[field_i + 2],
+            "status": cells[field_i + 3].lower(), "card": cells[field_i + 4], "description": cells[field_i + 5],
+        }
+        if level:
+            row["level"] = level
+        parsed.append(row)
     return parsed
 
 
@@ -259,6 +291,8 @@ def parse_type(type_raw, format_raw, description, reference_values):
     array = text.startswith("array")
     base = re.sub(r"^array of\s+", "", text)
     base = "string" if base == "array" else base
+    if base.endswith("(enum)"):
+        base = "enum"
     data_type, fmt, allowed = "string", None, None
     if base in ("integer", "boolean"):
         data_type = base
@@ -280,7 +314,7 @@ def parse_type(type_raw, format_raw, description, reference_values):
     if length:
         fmt = f"max length {length.group(1)}"
     if data_type == "enum":
-        listed = re.search(r"allowed values?\s*:\s*(.+?)\.?\s*$", description or "", re.IGNORECASE)
+        listed = re.search(r"allowed values?\s*:\s*(.+?)(?:\.\s|\.?\s*$)", description or "", re.IGNORECASE)
         if listed:
             allowed = [v.strip() for v in listed.group(1).split(",") if v.strip()]
         elif reference_values:
@@ -397,8 +431,10 @@ def build_fields(messages, source_system, family="cv14"):
                 record = {
                     "field_id": fid, "leaf_name": leaf["path"], "name": humanize(path), "description": description,
                     "data_type": data_type, "status": status_of(leaf["status"]), "source_system": source_system,
-                    "quality_rules": [], "_statuses": set(),
+                    "quality_rules": [], "_statuses": set(), "field_name": leaf["name"],
                 }
+                if leaf.get("level"):
+                    record["payload_level"] = leaf["level"]
                 if fmt:
                     record["format"] = fmt
                 if allowed:
@@ -440,6 +476,9 @@ def build_fields(messages, source_system, family="cv14"):
                 "status": "optional" if not response["required"] else "mandatory", "source_system": "WMS",
                 "quality_rules": [], "_statuses": {"optional" if not response["required"] else "mandatory"},
                 **({"format": response["format"]} if response["format"] else {}),
+                **({"allowed_values": response["allowed_values"]} if response.get("allowed_values") else {}),
+                **({"field_name": response["name"]} if response.get("name") else {}),
+                **({"payload_level": response["level"]} if response.get("level") else {}),
             })
             record["description"] = join_descriptions(record["description"], response["description"])
             ref = refs.setdefault((fid, "response", response["path"]), {
@@ -483,6 +522,30 @@ def parse_response_body(message):
     return found
 
 
+def response_table_fields(rows):
+    """Leaf rows of a response field table -> response field dicts (same shape as parse_response_body)."""
+    leaves, _ = resolve_message_leaves({"fields": rows})
+    found = []
+    for leaf in leaves:
+        array, data_type, fmt, allowed = parse_type(leaf["type"], leaf["format"], leaf["description"], None)
+        found.append({
+            "path": leaf["path"] + ("[]" if array and not leaf["path"].endswith("[]") else ""),
+            "data_type": data_type, "format": fmt, "allowed_values": allowed, "name": leaf["name"], "level": leaf.get("level"),
+            "required": leaf["status"] == "required" and leaf["parent_required"],
+            "description": leaf["description"] or "TBD",
+        })
+    return found
+
+
+def parse_response_tables(message, common_tables):
+    """Response fields of the message's own 'Response body' tables and of the common tables its 2.3.2 refers to
+    (`see table "Visit" in the common section`)."""
+    tables = list(message["response_tables"])
+    text = " ".join(message["refs"].get("2.3.2", {}).get("lines", []))
+    tables += [common_tables[name] for name in re.findall(r'table\s+"([A-Za-z]\w*)"', text) if name in common_tables]
+    return [field for rows in tables for field in response_table_fields(rows)]
+
+
 # ---------------------------------------------------------------- JSON example check
 
 def example_paths(node, prefix=""):
@@ -511,38 +574,50 @@ def example_gaps(message):
 
 # ---------------------------------------------------------------- interface assembly
 
-def parse_filename(path):
-    match = re.search(r"CV14_(\d{2})\s+Integration\s+(OMS|WMS)\s+to\s+(OMS|WMS)-(.+?)\s+V(\d+)", path.stem)
+def system_token(name):
+    return re.sub(r"[^A-Z0-9]+", "", name.upper())
+
+
+def identify(path, doc):
+    """-> (interface id, name, source system, target system, family) from the file name (CV14_NN documents, one
+    interface per document) or, for single-interface documents (CV03, CV16, CV19), from the CVnn prefix and the
+    'Interface <source> - <target>' title line."""
+    match = CV14_FILE.search(path.stem)
+    if match:
+        number, source, target, doc_name, _ = match.groups()
+        doc_snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", doc_name).upper()
+        return f"CV14_{number}", f"CV14_{number}_{source}_2_{target}_{doc_snake}", source, target, "cv14"
+    match = SINGLE_FILE.match(path.stem)
     if not match:
         raise ValueError(f"Unexpected file name: {path.name}")
-    number, source, target, doc, version = match.groups()
-    doc_snake = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", doc).upper()
-    return number, source, target, doc_snake, f"V{version}"
+    prefix = match.group(1).upper()
+    titles = (TITLE_SYSTEMS.match(clean(p.text)) for p in doc.paragraphs[:8])
+    title = next((t for t in titles if t), None)
+    if not title:
+        raise ValueError(f"{path.name}: no 'Interface <source> - <target>' title line to read the systems from.")
+    source, target = clean(title.group(1)), clean(title.group(2))
+    return prefix, f"{prefix}_{system_token(source)}_2_{system_token(target)}", source, target, prefix.lower()
 
 
 MANDATORY_MARK = {"mandatory": "M", "conditional": "C", "optional": "O"}
 
 
-def payload_level(path):
-    """Parent object path of a payload field ('damage.area' for damage.area.code); 'Root' for a top-level field."""
-    path = (path or "").strip()
-    return path.rsplit(".", 1)[0] if "." in path else "Root"
-
-
 def stored_field(record, interface_id):
-    """The field as stored, in the common field schema: the workbook-style common values plus payload_level."""
+    """The field as stored, in the common field schema: the workbook-style common values.
+    field_name is the Field cell as written; payload_level is stored only when the table has a 'Payload Level' column."""
     format_parts = [record["format"]] if record.get("format") else []
     if record.get("allowed_values"):
         format_parts.append("Allowed: " + ", ".join(record["allowed_values"]))
     stored = {
-        "field_id": record["field_id"], "field_name": record["leaf_name"].rsplit(".", 1)[-1], "data_type": record["data_type"],
+        "field_id": record["field_id"], "field_name": record.get("field_name") or record["leaf_name"], "data_type": record["data_type"],
         "mandatory": {interface_id: MANDATORY_MARK[record["status"]]}, "description": record["description"],
     }
     if format_parts:
         stored["format_allowed_values"] = "; ".join(format_parts)
     if record.get("quality_rules"):
         stored["constraints_validation"] = {interface_id: "; ".join(record["quality_rules"])}
-    stored["payload_level"] = payload_level(record["leaf_name"])
+    if record.get("payload_level"):
+        stored["payload_level"] = record["payload_level"]
     return stored
 
 
@@ -561,15 +636,24 @@ def stored_interface(iface):
     return record
 
 
+def common_base_url(info):
+    """Base URL given once for the whole document ('Base URL: https://{server}/rest/{mandant}/catgate' in the common rows)."""
+    for ref in ("2.2.2", "2.11.2"):
+        match = re.search(r"Base URL:\s*(\S+)", " ".join(info["refs"].get(ref, {}).get("lines", [])))
+        if match and match.group(1).upper() != "TBD":
+            return match.group(1)
+    return ""
+
+
 def build_endpoint_records(info):
     """One record per message: name, method, path, url, base_url (plus the message id and request model for the review report)."""
     records = []
     for message in info["messages"]:
         refs = message["refs"]
-        operation = key_values(refs.get("2.2.1", {}).get("lines", []), ["Endpoint", "HTTP method", "Base URL"])
+        operation = key_values(refs.get("2.2.1", {}).get("lines", []), ["Endpoint", "HTTP method", "Base URL", "operationId"])
         path = operation.get("endpoint", "")
-        base = operation.get("base url", "").rstrip("/")
-        message["catalog"] = next((c for c in info["catalog"] if c["id"] == message["id"]), {})
+        base = (operation.get("base url") or common_base_url(info)).rstrip("/")
+        message["catalog"] = next((c for c in info["catalog"] if c["id"].upper() == message["id"]), {})
         record = {
             "name": message["name"], "message_id": message["id"],
             "method": (operation.get("http method") or "POST").upper(), "path": path,
@@ -588,21 +672,20 @@ def build_endpoint_records(info):
 
 def extract_one(docx_path, interface_id=None, name=None, out_dir=None, domains_dir=Path("domains")):
     docx_path = Path(docx_path)
-    number, source, target, doc_snake, _ = parse_filename(docx_path)
-    interface_id = interface_id or f"CV14_{number}"
-    name = name or f"CV14_{number}_{source}_2_{target}_{doc_snake}"
+    doc = Document(str(docx_path))
+    default_id, default_name, source_system, target_system, family = identify(docx_path, doc)
+    interface_id = interface_id or default_id
+    name = name or default_name
     out_dir = Path(out_dir) if out_dir else domains_dir / name.lower()
 
-    doc = Document(str(docx_path))
     info = walk_document(doc)
     messages = info["messages"]
     if not messages:
-        raise RuntimeError(f"{docx_path.name}: no 'Message CV14_NN' section found - not a VLI3-template document.")
+        raise RuntimeError(f"{docx_path.name}: no 'Message CVnn...' section found - not a VLI3-template document.")
     for message in messages:
-        message["response_fields"] = parse_response_body(message)
+        message["response_fields"] = parse_response_body(message) + parse_response_tables(message, info["common_tables"])
 
-    source_system, target_system = SYSTEM_NAMES[source], SYSTEM_NAMES[target]
-    fields, interface_fields, notes = build_fields(messages, source_system)
+    fields, interface_fields, notes = build_fields(messages, source_system, family)
     if not fields:
         raise RuntimeError(f"{docx_path.name}: no payload fields could be extracted.")
 
@@ -627,12 +710,12 @@ def extract_one(docx_path, interface_id=None, name=None, out_dir=None, domains_d
         fh.write(f"{header}\n")
         yaml.safe_dump({"interfaces": [stored_interface(iface)]}, fh, sort_keys=False, allow_unicode=True, width=100)
     identity = key_values(info["refs"].get("1.1.1", {}).get("lines", []), ["Interface ID", "Name", "Description", "Version"])
-    write_review_report(out_dir / "REVIEW_REPORT.md", docx_path, name, iface, info, identity, fields, notes)
+    write_review_report(out_dir / "REVIEW_REPORT.md", docx_path, name, iface, info, identity, fields, notes, family)
     print(f"{interface_id}: {len(endpoint_records)} message(s), {len(fields)} field(s) -> {out_dir}")
     return iface
 
 
-def write_review_report(path, docx_path, name, iface, info, identity, fields, notes):
+def write_review_report(path, docx_path, name, iface, info, identity, fields, notes, family):
     endpoint_records = iface["endpoints"]
     messages = info["messages"]
     declared = re.match(r"^(\d+)\s+message", " ".join(info["refs"].get("1.4.1", {}).get("lines", [])))
@@ -647,7 +730,7 @@ def write_review_report(path, docx_path, name, iface, info, identity, fields, no
         lines.append(f"- **{e['message_id']} {e['name']}**: `{e['method']} {e['url']}` - model: {', '.join(e['message_models']) or 'none'}; "
                      f"{len([f for f in iface['fields'] if e['name'] in f['endpoints'] and f['io'] == 'request'])} request field(s)")
     lines += ["", "## Needs human review before promoting", ""]
-    for fid, field_path in notes["unmapped_fields"].items():
+    for fid, field_path in notes["unmapped_fields"].items() if family == "cv14" else []:
         lines.append(f"- `{fid}` (path `{field_path}`): OMS field not supplied in the template (shown as '?' or TBD) - confirm with AndSoft before build.")
     lines += ["", "## Defaults applied automatically (confirm or correct)", ""]
     if declared and int(declared.group(1)) != len(messages):
@@ -693,7 +776,7 @@ def write_review_report(path, docx_path, name, iface, info, identity, fields, no
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("docx_path", nargs="?")
-    parser.add_argument("--all", action="store_true", help="extract every 'CATVIP CV14_NN *.docx' in --source-dir")
+    parser.add_argument("--all", action="store_true", help="extract every VLI3-template Word document (*.docx) in --source-dir")
     parser.add_argument("--source-dir", default="source_docs")
     parser.add_argument("--domains-dir", default="domains")
     parser.add_argument("--id")
@@ -702,9 +785,9 @@ def main():
     args = parser.parse_args()
 
     if args.all:
-        paths = sorted(Path(args.source_dir).glob("CATVIP CV14_* *.docx"))
+        paths = sorted(p for p in Path(args.source_dir).glob("*.docx") if not p.name.startswith("~$"))
         if not paths:
-            sys.exit(f"No CV14 documents found in {args.source_dir}")
+            sys.exit(f"No Word documents found in {args.source_dir}")
         for path in paths:
             extract_one(path, domains_dir=Path(args.domains_dir))
     elif args.docx_path:
